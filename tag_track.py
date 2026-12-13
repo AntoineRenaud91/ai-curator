@@ -46,13 +46,21 @@ def check_input(argv: list[str]) -> Path:
     return track
 
 
+def base64_size(audio: Path) -> int:
+    return 4 * -(-audio.stat().st_size // 3)
+
+
 def prepare_audio(track: Path, workdir: Path) -> Path:
-    """Return the file to send: the track itself, or an mp3 copy in workdir."""
-    if track.suffix.lower() in SENT_AS_IS:
+    """Return the file to send: the track itself, or an mp3 copy in workdir.
+
+    A format the API accepts is still converted when it is too big for the data
+    URL: a full-length WAV track is well over the limit.
+    """
+    if track.suffix.lower() in SENT_AS_IS and base64_size(track) <= MAX_BASE64_BYTES:
         return track
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        fail(f"ffmpeg is needed to convert {track.suffix} files: brew install ffmpeg")
+        fail(f"ffmpeg is needed to convert {track.name}: brew install ffmpeg")
     mp3 = workdir / f"{track.stem}.mp3"
     result = subprocess.run(
         [ffmpeg, "-v", "error", "-nostdin", "-i", f"file:{track.resolve()}", "-vn"]
@@ -66,9 +74,9 @@ def prepare_audio(track: Path, workdir: Path) -> Path:
 
 
 def to_data_url(audio: Path) -> str:
-    base64_size = 4 * -(-audio.stat().st_size // 3)
-    if base64_size > MAX_BASE64_BYTES:
-        mib = base64_size / 1024 / 1024
+    size = base64_size(audio)
+    if size > MAX_BASE64_BYTES:
+        mib = size / 1024 / 1024
         fail(f"{audio.name} is {mib:.1f} MiB once base64-encoded; the limit is 50 MiB")
     encoded = base64.b64encode(audio.read_bytes()).decode("ascii")
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
