@@ -1,0 +1,24 @@
+[project]
+name = "astra-tagger"
+version = "0.1.0"
+description = "Tag a music track with OpenAI GPT-6.3 Astra for DJ curation"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=3.68.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "ruff>=0.17.7",
+]
