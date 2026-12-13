@@ -3,6 +3,7 @@
 Usage: uv run --env-file .env tag_track.py <audio_file>
 """
 
+import base64
 import os
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ SENT_AS_IS = {
     ".webm": "audio/webm",
 }
 CONVERTED = (".flac", ".aif", ".aiff")
+MAX_BASE64_BYTES = 50 * 1024 * 1024
 
 
 def fail(message: str) -> NoReturn:
@@ -59,10 +61,19 @@ def prepare_audio(track: Path, workdir: Path) -> Path:
     return mp3
 
 
+def to_data_url(audio: Path) -> str:
+    base64_size = 4 * -(-audio.stat().st_size // 3)
+    if base64_size > MAX_BASE64_BYTES:
+        mib = base64_size / 1024 / 1024
+        fail(f"{audio.name} is {mib:.1f} MiB once base64-encoded; the limit is 50 MiB")
+    encoded = base64.b64encode(audio.read_bytes()).decode("ascii")
+    return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
+
+
 def main() -> None:
     track = check_input(sys.argv)
     with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
-        prepare_audio(track, Path(workdir))
+        to_data_url(prepare_audio(track, Path(workdir)))
 
 
 if __name__ == "__main__":
