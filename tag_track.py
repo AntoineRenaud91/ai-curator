@@ -4,7 +4,10 @@ Usage: uv run --env-file .env tag_track.py <audio_file>
 """
 
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import NoReturn
 
@@ -37,8 +40,29 @@ def check_input(argv: list[str]) -> Path:
     return track
 
 
+def prepare_audio(track: Path, workdir: Path) -> Path:
+    """Return the file to send: the track itself, or an mp3 copy in workdir."""
+    if track.suffix.lower() in SENT_AS_IS:
+        return track
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        fail(f"ffmpeg is needed to convert {track.suffix} files: brew install ffmpeg")
+    mp3 = workdir / f"{track.stem}.mp3"
+    result = subprocess.run(
+        [ffmpeg, "-v", "error", "-nostdin", "-i", str(track), "-vn"]
+        + ["-codec:a", "libmp3lame", "-b:a", "192k", str(mp3)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        fail(f"ffmpeg could not convert {track}:\n{result.stderr.strip()}")
+    return mp3
+
+
 def main() -> None:
-    check_input(sys.argv)
+    track = check_input(sys.argv)
+    with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
+        prepare_audio(track, Path(workdir))
 
 
 if __name__ == "__main__":
