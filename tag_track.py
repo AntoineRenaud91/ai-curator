@@ -4,13 +4,16 @@ Usage: uv run --env-file .env tag_track.py <audio_file>
 """
 
 import base64
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
+
+import openai
 
 SENT_AS_IS = {
     ".wav": "audio/wav",
@@ -21,6 +24,7 @@ SENT_AS_IS = {
 }
 CONVERTED = (".flac", ".aif", ".aiff")
 MAX_BASE64_BYTES = 50 * 1024 * 1024
+HERE = Path(__file__).resolve().parent
 
 
 def fail(message: str) -> NoReturn:
@@ -70,10 +74,45 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
+def analyse(data_url: str) -> dict[str, Any]:
+    client = openai.OpenAI(max_retries=0)
+    try:
+        response = client.responses.create(
+            model=os.environ.get("ASTRA_MODEL") or "gpt-6.3-astra",
+            instructions=(HERE / "prompt.md").read_text(encoding="utf-8"),
+            input=[
+                {
+                    "role": "user",
+                    "content": [{"type": "input_audio", "audio_url": data_url}],
+                }
+            ],
+            text={
+                "format": {
+                    "type": "json_schema",
+                    "name": "track_analysis",
+                    "schema": json.loads((HERE / "schema.json").read_text()),
+                    "strict": True,
+                }
+            },
+        )
+    except openai.OpenAIError as error:
+        fail(f"OpenAI API error: {error}")
+    try:
+        analysis: dict[str, Any] = json.loads(response.output_text)
+    except json.JSONDecodeError:
+        fail(f"the model answer is not valid JSON:\n{response.output_text}")
+    return analysis
+
+
 def main() -> None:
     track = check_input(sys.argv)
     with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
-        to_data_url(prepare_audio(track, Path(workdir)))
+        data_url = to_data_url(prepare_audio(track, Path(workdir)))
+    text = json.dumps(analyse(data_url), indent=2, ensure_ascii=False)
+    print(text)
+    out = HERE / "out" / f"{track.stem}.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(text + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
