@@ -1,6 +1,6 @@
 """Tag one music track with the OpenAI Astra audio model for DJ curation.
 
-Usage: uv run --env-file .env tag_track.py <audio_file> [--clip N] [--start S]
+Usage: uv run tag_track.py <audio_file> [--clip N] [--start S]
 """
 
 import argparse
@@ -31,6 +31,18 @@ HERE = Path(__file__).resolve().parent
 def fail(message: str) -> NoReturn:
     print(f"error: {message}", file=sys.stderr)
     sys.exit(1)
+
+
+def load_env_file(env_file: Path) -> None:
+    """Load KEY=VALUE lines into the environment; variables already set win."""
+    if not env_file.is_file():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -168,6 +180,7 @@ def analyse(data_url: str) -> dict[str, Any]:
 
 def main() -> None:
     args = parse_args(sys.argv[1:])
+    load_env_file(HERE / ".env")
     track = check_input(args.track)
     with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
         audio = prepare_audio(track, Path(workdir), args.clip, args.start)

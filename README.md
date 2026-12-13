@@ -15,9 +15,11 @@ cp .env.example .env  # then set OPENAI_API_KEY
 ## Usage
 
 ```bash
-uv run --env-file .env tag_track.py <audio_file> [--clip N] [--start S]
+uv run tag_track.py <audio_file> [--clip N] [--start S]
 ```
 
+- The script loads `.env` from its own folder; a variable already set in the
+  shell takes precedence.
 - `--clip N` sends only N seconds of the track, converted to mp3. The excerpt
   is taken from the middle of the track (a DJ intro is often drums only);
   `--start S` starts it at S seconds instead. A short clip keeps the cost low.
