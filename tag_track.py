@@ -55,7 +55,7 @@ def prepare_audio(track: Path, workdir: Path) -> Path:
         fail(f"ffmpeg is needed to convert {track.suffix} files: brew install ffmpeg")
     mp3 = workdir / f"{track.stem}.mp3"
     result = subprocess.run(
-        [ffmpeg, "-v", "error", "-nostdin", "-i", str(track), "-vn"]
+        [ffmpeg, "-v", "error", "-nostdin", "-i", f"file:{track.resolve()}", "-vn"]
         + ["-codec:a", "libmp3lame", "-b:a", "192k", str(mp3)],
         capture_output=True,
         text=True,
