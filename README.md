@@ -15,9 +15,12 @@ cp .env.example .env  # then set OPENAI_API_KEY
 ## Usage
 
 ```bash
-uv run --env-file .env tag_track.py <audio_file>
+uv run --env-file .env tag_track.py <audio_file> [--clip N] [--start S]
 ```
 
+- `--clip N` sends only N seconds of the track, converted to mp3. The excerpt
+  is taken from the middle of the track (a DJ intro is often drums only);
+  `--start S` starts it at S seconds instead. A short clip keeps the cost low.
 - Accepted formats: `.wav`, `.mp3`, `.m4a`, `.ogg`, `.webm` are sent as is
   when they fit the 50 MiB limit below; `.flac`, `.aif`, `.aiff`, and any
   file over that limit (a full-length WAV, for instance), are converted to mp3

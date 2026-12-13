@@ -1,8 +1,9 @@
 """Tag one music track with the OpenAI Astra audio model for DJ curation.
 
-Usage: uv run --env-file .env tag_track.py <audio_file>
+Usage: uv run --env-file .env tag_track.py <audio_file> [--clip N] [--start S]
 """
 
+import argparse
 import base64
 import json
 import os
@@ -32,12 +33,32 @@ def fail(message: str) -> NoReturn:
     sys.exit(1)
 
 
-def check_input(argv: list[str]) -> Path:
-    if len(argv) != 2:
-        fail("usage: uv run --env-file .env tag_track.py <audio_file>")
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Tag a music track with Astra.")
+    parser.add_argument("track", type=Path, help="audio file to analyse")
+    parser.add_argument(
+        "--clip",
+        type=float,
+        metavar="N",
+        help="send only N seconds of the track, taken from its middle by default",
+    )
+    parser.add_argument(
+        "--start",
+        type=float,
+        metavar="S",
+        help="with --clip, start the excerpt at S seconds",
+    )
+    args = parser.parse_args(argv)
+    if args.clip is not None and args.clip <= 0:
+        parser.error("--clip must be greater than 0")
+    if args.start is not None and (args.clip is None or args.start < 0):
+        parser.error("--start needs --clip and must be 0 or more")
+    return args
+
+
+def check_input(track: Path) -> Path:
     if not os.environ.get("OPENAI_API_KEY"):
         fail("OPENAI_API_KEY is not set (copy .env.example to .env and fill it in)")
-    track = Path(argv[1])
     if not track.is_file():
         fail(f"file not found: {track}")
     if track.suffix.lower() not in (*SENT_AS_IS, *CONVERTED):
@@ -50,20 +71,51 @@ def base64_size(audio: Path) -> int:
     return 4 * -(-audio.stat().st_size // 3)
 
 
-def prepare_audio(track: Path, workdir: Path) -> Path:
+def duration(track: Path) -> float:
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        fail("ffprobe is needed to find the middle of the track: brew install ffmpeg")
+    result = subprocess.run(
+        [ffprobe, "-v", "error", "-show_entries", "format=duration"]
+        + ["-of", "csv=p=0", f"file:{track.resolve()}"],
+        capture_output=True,
+        text=True,
+    )
+    try:
+        return float(result.stdout.strip())
+    except ValueError:
+        fail(
+            f"ffprobe could not read the duration of {track}:\n{result.stderr.strip()}"
+        )
+
+
+def prepare_audio(
+    track: Path,
+    workdir: Path,
+    clip: float | None = None,
+    start: float | None = None,
+) -> Path:
     """Return the file to send: the track itself, or an mp3 copy in workdir.
 
     A format the API accepts is still converted when it is too big for the data
-    URL: a full-length WAV track is well over the limit.
+    URL: a full-length WAV track is well over the limit. The default excerpt is
+    centred because a DJ track's intro is often drums only.
     """
-    if track.suffix.lower() in SENT_AS_IS and base64_size(track) <= MAX_BASE64_BYTES:
+    fits = base64_size(track) <= MAX_BASE64_BYTES
+    if clip is None and track.suffix.lower() in SENT_AS_IS and fits:
         return track
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         fail(f"ffmpeg is needed to convert {track.name}: brew install ffmpeg")
+    excerpt: list[str] = []
+    if clip is not None:
+        if start is None:
+            start = max(0.0, (duration(track) - clip) / 2)
+        excerpt = ["-ss", f"{start:g}", "-t", f"{clip:g}"]
     mp3 = workdir / f"{track.stem}.mp3"
     result = subprocess.run(
-        [ffmpeg, "-v", "error", "-nostdin", "-i", f"file:{track.resolve()}", "-vn"]
+        [ffmpeg, "-v", "error", "-nostdin", *excerpt]
+        + ["-i", f"file:{track.resolve()}", "-vn"]
         + ["-codec:a", "libmp3lame", "-b:a", "192k", str(mp3)],
         capture_output=True,
         text=True,
@@ -115,9 +167,11 @@ def analyse(data_url: str) -> dict[str, Any]:
 
 
 def main() -> None:
-    track = check_input(sys.argv)
+    args = parse_args(sys.argv[1:])
+    track = check_input(args.track)
     with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
-        data_url = to_data_url(prepare_audio(track, Path(workdir)))
+        audio = prepare_audio(track, Path(workdir), args.clip, args.start)
+        data_url = to_data_url(audio)
     text = json.dumps(analyse(data_url), indent=2, ensure_ascii=False)
     print(text)
     out = HERE / "out" / f"{track.stem}.json"
