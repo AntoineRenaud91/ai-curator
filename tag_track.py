@@ -101,6 +101,8 @@ def analyse(data_url: str) -> dict[str, Any]:
         analysis: dict[str, Any] = json.loads(response.output_text)
     except json.JSONDecodeError:
         fail(f"the model answer is not valid JSON:\n{response.output_text}")
+    for field in ("genres", "atmosphere", "elements", "set_moments"):
+        analysis[field] = [tag.lower() for tag in analysis[field]]
     return analysis
 
 
