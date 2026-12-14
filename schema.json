@@ -3,33 +3,44 @@
   "properties": {
     "genres": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "Genre and sub-genres, lower-case"
+    },
+    "structure": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "How the track develops over time, lower-case"
     },
     "atmosphere": {
       "type": "array",
-      "items": { "type": "string" },
-      "description": "Mood tags, lower-case"
+      "items": {
+        "type": "string"
+      },
+      "description": "Character of the sounds, lower-case"
+    },
+    "movement": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "How the track makes you move and dance, lower-case"
     },
     "elements": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "Notable elements (instruments, voices, textures), lower-case"
-    },
-    "set_moments": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "Moments of a DJ set the track fits, lower-case"
     },
     "energy": {
       "type": "integer",
       "minimum": 1,
       "maximum": 5,
       "description": "Perceived energy from overall loudness and kick/bass power, not BPM: 1 delicate, 5 massive kick and bass"
-    },
-    "energy_reason": {
-      "type": "string",
-      "description": "One sentence justifying the energy score"
     },
     "description": {
       "type": "string",
@@ -38,11 +49,11 @@
   },
   "required": [
     "genres",
+    "structure",
     "atmosphere",
+    "movement",
     "elements",
-    "set_moments",
     "energy",
-    "energy_reason",
     "description"
   ],
   "additionalProperties": false
