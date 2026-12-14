@@ -1,6 +1,6 @@
 """Tag one music track with the OpenAI Astra audio model for DJ curation.
 
-Usage: uv run tag_track.py <audio_file> [--clip N] [--start S]
+Usage: uv run tag_track.py <audio_file> [--full | --clip N [--start S]]
 """
 
 import argparse
@@ -20,7 +20,10 @@ from typing import Any, NoReturn
 
 import essentia
 import essentia.standard as es
+import numpy as np
 import openai
+from numpy.typing import NDArray
+from openai.types.responses import ResponseUserInputContentParam
 
 SENT_AS_IS = {
     ".wav": "audio/wav",
@@ -44,6 +47,10 @@ CAMELOT_MAJOR = {
     "Eb": 5, "A#": 6, "Bb": 6, "F": 7, "C": 8, "G": 9, "D": 10, "A": 11,
     "E": 12,
 }  # fmt: skip
+EXCERPT_BARS = 16
+# Tracks shorter than this get two excerpts (loudest, quietest), longer ones a
+# third, typical one.
+THIRD_EXCERPT_FROM = 300
 log = logging.getLogger("tag_track")
 
 
@@ -84,6 +91,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Tag a music track with Astra.")
     parser.add_argument("track", type=Path, help="audio file to analyse")
     parser.add_argument(
+        "--full",
+        action="store_true",
+        help="send the whole track instead of the automatic excerpts",
+    )
+    parser.add_argument(
         "--clip",
         type=float,
         metavar="N",
@@ -96,6 +108,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="with --clip, start the excerpt at S seconds",
     )
     args = parser.parse_args(argv)
+    if args.full and args.clip is not None:
+        parser.error("--full and --clip cannot be used together")
     if args.clip is not None and args.clip <= 0:
         parser.error("--clip must be greater than 0")
     if args.start is not None and (args.clip is None or args.start < 0):
@@ -136,22 +150,83 @@ def duration(track: Path) -> float:
         )
 
 
-def measure_tempo_and_key(track: Path) -> dict[str, Any]:
-    """Measure BPM and key on the whole track, locally and deterministically.
+def zscore(values: NDArray[np.float64]) -> NDArray[np.float64]:
+    return (values - values.mean()) / (values.std() + 1e-9)
 
-    The "edma" key profile is tuned for electronic dance music.
+
+def pick_excerpts(
+    intensity: NDArray[np.float64], length: int, beats: NDArray[np.float32]
+) -> list[tuple[str, float]]:
+    """Pick the loudest, the quietest and, for long tracks, a typical window.
+
+    intensity holds one value per second. Windows are searched away from the
+    intro and outro, which are quiet in almost every DJ track, never overlap,
+    and start on the nearest beat.
+    """
+    seconds = len(intensity)
+    window = np.convolve(intensity, np.ones(length) / length, mode="valid")
+    first, last = int(0.1 * seconds), int(0.9 * seconds) - length
+    inner = range(first, max(first, last) + 1)
+    loudest = max(inner, key=lambda t: window[t])
+    picks = [("loudest section", loudest)]
+    middle = [
+        t
+        for t in range(int(0.2 * seconds), max(0, int(0.8 * seconds) - length) + 1)
+        if abs(t - loudest) >= length
+    ]
+    if middle:
+        picks.append(("quietest section", min(middle, key=lambda t: window[t])))
+    typical = np.median(window)
+    rest = [t for t in inner if all(abs(t - p) >= length for _, p in picks)]
+    if seconds >= THIRD_EXCERPT_FROM and rest:
+        picks.append(
+            ("typical section", min(rest, key=lambda t: abs(window[t] - typical)))
+        )
+    snapped = [(role, float(beats[np.abs(beats - t).argmin()])) for role, t in picks]
+    return sorted(snapped, key=lambda pick: pick[1])
+
+
+def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]], float]:
+    """Measure the whole track locally and deterministically.
+
+    Returns BPM, key and loudness, the excerpts to send (role, start in seconds)
+    and their length. The "edma" key profile is tuned for electronic dance
+    music. Intensity mixes short-term loudness and the energy below 150 Hz, so
+    a break without kick or bass scores low even when pads stay loud.
     """
     essentia.log.infoActive = False
     essentia.log.warningActive = False
+    path = str(track.resolve())
     try:
-        audio = es.MonoLoader(filename=str(track.resolve()), sampleRate=44100)()
+        mono = es.MonoLoader(filename=path, sampleRate=44100)()
+        stereo, rate, *_ = es.AudioLoader(filename=path)()
     except RuntimeError as error:
         fail(f"essentia could not read {track}: {error}")
-    bpm = es.RhythmExtractor2013(method="multifeature")(audio)[0]
-    key, scale, _ = es.KeyExtractor(profileType="edma")(audio)
+    bpm, beats, *_ = es.RhythmExtractor2013(method="multifeature")(mono)
+    key, scale, _ = es.KeyExtractor(profileType="edma")(mono)
     wheel = CAMELOT_MINOR if scale == "minor" else CAMELOT_MAJOR
     camelot = f"{wheel[key]}{'A' if scale == 'minor' else 'B'}"
-    return {"bpm": round(bpm, 1), "key": f"{key} {scale}", "camelot": camelot}
+    _, short_term, integrated, _ = es.LoudnessEBUR128(sampleRate=rate, hopSize=0.1)(
+        stereo
+    )
+    loudness = np.asarray(short_term, dtype=np.float64)
+    seconds = len(loudness) // 10
+    loudness = loudness[: seconds * 10].reshape(seconds, 10).mean(axis=1)
+    low = es.LowPass(cutoffFrequency=150, sampleRate=44100)(mono)
+    seconds = min(seconds, len(low) // 44100)
+    low_power = np.mean(
+        np.square(low[: seconds * 44100].reshape(seconds, 44100), dtype=np.float64),
+        axis=1,
+    )
+    intensity = zscore(loudness[:seconds]) + zscore(10 * np.log10(low_power + 1e-12))
+    length = round(EXCERPT_BARS * 4 * 60 / bpm)
+    measures = {
+        "bpm": round(bpm, 1),
+        "key": f"{key} {scale}",
+        "camelot": camelot,
+        "loudness_lufs": round(integrated, 1),
+    }
+    return measures, pick_excerpts(intensity, length, beats), length
 
 
 def prepare_audio(
@@ -177,7 +252,7 @@ def prepare_audio(
         if start is None:
             start = max(0.0, (duration(track) - clip) / 2)
         excerpt = ["-ss", f"{start:g}", "-t", f"{clip:g}"]
-    mp3 = workdir / f"{track.stem}.mp3"
+    mp3 = workdir / f"{track.stem}-{start or 0:.0f}.mp3"
     result = subprocess.run(
         [ffmpeg, "-v", "error", "-nostdin", *excerpt]
         + ["-i", f"file:{track.resolve()}", "-vn"]
@@ -199,7 +274,7 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
-def analyse(data_url: str, context: str) -> dict[str, Any]:
+def analyse(content: list[ResponseUserInputContentParam]) -> dict[str, Any]:
     client = openai.OpenAI(max_retries=0)
     try:
         response = client.responses.create(
@@ -208,10 +283,7 @@ def analyse(data_url: str, context: str) -> dict[str, Any]:
             input=[
                 {
                     "role": "user",
-                    "content": [
-                        {"type": "input_text", "text": context},
-                        {"type": "input_audio", "audio_url": data_url},
-                    ],
+                    "content": content,
                 }
             ],
             text={
@@ -234,30 +306,62 @@ def analyse(data_url: str, context: str) -> dict[str, Any]:
     return analysis
 
 
+def clock(seconds: float) -> str:
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
 def main() -> None:
     args = parse_args(sys.argv[1:])
     load_env_file(HERE / ".env")
     track = check_input(args.track)
     setup_logging()
     with step(track, "total"):
-        with step(track, "tempo and key"):
-            measures = measure_tempo_and_key(track)
+        with step(track, "measure"):
+            measures, excerpts, length = measure_track(track)
+        tempo = f"Measured tempo: {measures['bpm']} BPM."
+        content: list[ResponseUserInputContentParam] = []
         with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
             with step(track, "prepare audio"):
-                audio = prepare_audio(track, Path(workdir), args.clip, args.start)
+                if args.full:
+                    audios = [prepare_audio(track, Path(workdir))]
+                    labels = [f"{tempo} You hear the whole track."]
+                elif args.clip is not None:
+                    audios = [
+                        prepare_audio(track, Path(workdir), args.clip, args.start)
+                    ]
+                    labels = [f"{tempo} You hear a {args.clip:g} s excerpt."]
+                else:
+                    audios = [
+                        prepare_audio(track, Path(workdir), length, start)
+                        for _, start in excerpts
+                    ]
+                    labels = [
+                        f"Excerpt {number}: {role}, {clock(start)}"
+                        f"-{clock(start + length)}."
+                        for number, (role, start) in enumerate(excerpts, 1)
+                    ]
+                    content.append(
+                        {
+                            "type": "input_text",
+                            "text": f"{tempo} You hear {len(excerpts)} excerpts"
+                            f" of a {clock(duration(track))} track.",
+                        }
+                    )
             with step(track, "encode"):
-                data_url = to_data_url(audio)
-        context = f"Measured tempo: {measures['bpm']} BPM."
-        if args.clip is not None:
-            context += (
-                f" You hear only a {args.clip:g} s excerpt of the track: choose"
-                " `structure` only from what the excerpt clearly shows, and"
-                " set it to null if the excerpt is too short to judge."
-            )
+                for label, audio in zip(labels, audios, strict=True):
+                    content.append({"type": "input_text", "text": label})
+                    content.append(
+                        {"type": "input_audio", "audio_url": to_data_url(audio)}
+                    )
         with step(track, "astra"):
-            analysis = analyse(data_url, context)
+            analysis = analyse(content)
         bpm = round(measures["bpm"] * analysis.pop("bpm_factor"), 1)
         result = {"bpm": bpm, "bpm_measured": measures.pop("bpm"), **measures}
+        if not args.full and args.clip is None:
+            result["excerpts"] = [
+                {"role": role, "start": clock(start), "end": clock(start + length)}
+                for role, start in excerpts
+            ]
         text = json.dumps({**result, **analysis}, indent=2, ensure_ascii=False)
         print(text)
         out = HERE / "out" / f"{track.stem}.json"

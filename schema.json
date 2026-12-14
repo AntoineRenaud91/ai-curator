@@ -17,21 +17,6 @@
       },
       "description": "Genre and sub-genres, lower-case"
     },
-    "structure": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "progressive",
-        "build and drop",
-        "linear",
-        "breakdown",
-        "song",
-        null
-      ],
-      "description": "How the track develops over time, one value from a closed list; null only when an excerpt is too short to judge"
-    },
     "atmosphere": {
       "type": "array",
       "items": {
@@ -67,7 +52,6 @@
   "required": [
     "bpm_factor",
     "genres",
-    "structure",
     "atmosphere",
     "movement",
     "elements",
