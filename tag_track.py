@@ -48,6 +48,7 @@ CAMELOT_MAJOR = {
     "E": 12,
 }  # fmt: skip
 EXCERPT_BARS = 16
+PEAK_LOUDNESS_BARS = 8
 # Tracks shorter than this get two excerpts (loudest, quietest), longer ones a
 # third, typical one.
 THIRD_EXCERPT_FROM = 300
@@ -189,10 +190,11 @@ def pick_excerpts(
 def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]], float]:
     """Measure the whole track locally and deterministically.
 
-    Returns BPM, key and loudness, the excerpts to send (role, start in seconds)
-    and their length. The "edma" key profile is tuned for electronic dance
-    music. Intensity mixes short-term loudness and the energy below 150 Hz, so
-    a break without kick or bass scores low even when pads stay loud.
+    Returns BPM, key, integrated loudness and the loudness of the loudest 8
+    bars, the excerpts to send (role, start in seconds) and their length.
+    The "edma" key profile is tuned for electronic dance music. Intensity mixes
+    short-term loudness and the energy below 150 Hz, so a break without kick or
+    bass scores low even when pads stay loud.
     """
     essentia.log.infoActive = False
     essentia.log.warningActive = False
@@ -210,6 +212,13 @@ def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]],
         stereo
     )
     loudness = np.asarray(short_term, dtype=np.float64)
+    # Loudness is averaged as power, not in dB, as EBU R128 does; short-term
+    # values come every 0.1 s.
+    power = np.power(10, loudness / 10)
+    peak_window = round(PEAK_LOUDNESS_BARS * 4 * 60 / bpm * 10)
+    peak_power = np.convolve(
+        power, np.ones(peak_window) / peak_window, mode="valid"
+    ).max()
     seconds = len(loudness) // 10
     loudness = loudness[: seconds * 10].reshape(seconds, 10).mean(axis=1)
     low = es.LowPass(cutoffFrequency=150, sampleRate=44100)(mono)
@@ -225,6 +234,7 @@ def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]],
         "key": f"{key} {scale}",
         "camelot": camelot,
         "loudness_lufs": round(integrated, 1),
+        "loudness_peak_lufs": round(float(10 * np.log10(peak_power)), 1),
     }
     return measures, pick_excerpts(intensity, length, beats), length
 

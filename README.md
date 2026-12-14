@@ -40,7 +40,8 @@ uv run tag_track.py <audio_file> [--full | --clip N [--start S]]
   file always gives the same values). The BPM is sent to the model with the
   audio to help it place the genre; the model may only halve or double it
   (`bpm_factor`). `bpm`, `bpm_measured`, `key`, `camelot` (Camelot wheel,
-  e.g. `4A`) and `loudness_lufs` are added at the top of the JSON output.
+  e.g. `4A`), `loudness_lufs` (integrated loudness) and `loudness_peak_lufs`
+  (loudness of the loudest 8 bars) are added at the top of the JSON output.
 - The duration of each step (measure, prepare audio, encode, astra, total) is printed on stderr and appended to `logs/tag_track.log`.
 - The analysis is printed on stdout and written to `out/<file name without extension>.json`
   (an existing file is overwritten).
