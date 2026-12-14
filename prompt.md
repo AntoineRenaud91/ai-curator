@@ -13,15 +13,12 @@ Tag only what defines the track: a trait you would cite first to describe it to 
   - `minimal`
   - `groovy techno`
   - `organica`
-- `structure`: how the track develops over time. Examples:
-  - `hypnotic`
-  - `minimal`
-  - `progressive`
-  - `repetitive`
-  - `slow build`
-  - `builds and drops`
-
-  Judge structure against other club tracks, not against music in general: almost every house or techno track loops a groove, so that alone is neither `minimal` nor `repetitive`. Use `minimal` only for a stripped-down track: few elements (often drums, bass and one or two small motifs), little or no melody, changes limited to filters and subtle variations. Use `repetitive` only when the track barely changes from start to finish. A track whose elements come and go, with breaks, melodic passages or new parts, is neither.
+- `structure`: how the track develops over time. Exactly one value from this closed list, the one that fits best; judge it against other club tracks, not against music in general:
+  - `progressive`: elements arrive and fade out gradually over long transitions, so the end no longer sounds like the start; no marked drop.
+  - `build and drop`: frequent build-ups and drops, built on tension and release.
+  - `linear`: the same groove holds from start to finish with few changes (filters, a hi-hat coming in), like a rolling DJ tool.
+  - `breakdown`: the classic club form: groove, one big breakdown in the middle, the groove comes back.
+  - `song`: a song form with verses and choruses, usually carried by a voice.
 - `atmosphere`: the character of the sounds themselves. Examples:
   - `dark`
   - `sunny`
@@ -30,6 +27,10 @@ Tag only what defines the track: a trait you would cite first to describe it to 
   - `lush`
   - `organic`
   - `percussive`
+  - `minimal`
+  - `hypnotic`
+
+  Use `minimal` only for a stripped-down track: few elements (often drums, bass and one or two small motifs), little or no melody.
 - `movement`: how the track makes you move and dance. Examples:
   - `groovy`
   - `punchy`
@@ -49,7 +50,7 @@ Tag only what defines the track: a trait you would cite first to describe it to 
 
 ## Measured tempo
 
-The message contains the track's tempo, measured by an algorithm on the file. Use it to place the genre. The measurement can be off by a factor of two (half or double the real tempo): if it clearly contradicts what you hear, trust your listening.
+The message contains the track's tempo, measured by an algorithm on the file. Use it to place the genre. The measurement can be off by a factor of two. Return `bpm_factor`: `1` when the measured tempo matches what you hear, `0.5` when it is double the real tempo, `2` when it is half. Change it from `1` only when the error is clear.
 
 ## Energy scale
 

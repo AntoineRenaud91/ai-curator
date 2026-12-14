@@ -229,7 +229,7 @@ def analyse(data_url: str, context: str) -> dict[str, Any]:
         analysis: dict[str, Any] = json.loads(response.output_text)
     except json.JSONDecodeError:
         fail(f"the model answer is not valid JSON:\n{response.output_text}")
-    for field in ("genres", "structure", "atmosphere", "movement", "elements"):
+    for field in ("genres", "atmosphere", "movement", "elements"):
         analysis[field] = [tag.lower() for tag in analysis[field]]
     return analysis
 
@@ -250,13 +250,15 @@ def main() -> None:
         context = f"Measured tempo: {measures['bpm']} BPM."
         if args.clip is not None:
             context += (
-                f" You hear only a {args.clip:g} s excerpt of the track: tag"
+                f" You hear only a {args.clip:g} s excerpt of the track: choose"
                 " `structure` only from what the excerpt clearly shows, and"
-                " leave it empty if the excerpt is too short to judge."
+                " set it to null if the excerpt is too short to judge."
             )
         with step(track, "astra"):
             analysis = analyse(data_url, context)
-        text = json.dumps({**measures, **analysis}, indent=2, ensure_ascii=False)
+        bpm = round(measures["bpm"] * analysis.pop("bpm_factor"), 1)
+        result = {"bpm": bpm, "bpm_measured": measures.pop("bpm"), **measures}
+        text = json.dumps({**result, **analysis}, indent=2, ensure_ascii=False)
         print(text)
         out = HERE / "out" / f"{track.stem}.json"
         out.parent.mkdir(exist_ok=True)

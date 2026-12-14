@@ -1,6 +1,15 @@
 {
   "type": "object",
   "properties": {
+    "bpm_factor": {
+      "type": "number",
+      "enum": [
+        0.5,
+        1,
+        2
+      ],
+      "description": "Correction of the measured tempo: 1 if right, 0.5 if it is double the real tempo, 2 if it is half"
+    },
     "genres": {
       "type": "array",
       "items": {
@@ -9,11 +18,19 @@
       "description": "Genre and sub-genres, lower-case"
     },
     "structure": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "How the track develops over time, lower-case"
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "progressive",
+        "build and drop",
+        "linear",
+        "breakdown",
+        "song",
+        null
+      ],
+      "description": "How the track develops over time, one value from a closed list; null only when an excerpt is too short to judge"
     },
     "atmosphere": {
       "type": "array",
@@ -48,6 +65,7 @@
     }
   },
   "required": [
+    "bpm_factor",
     "genres",
     "structure",
     "atmosphere",
