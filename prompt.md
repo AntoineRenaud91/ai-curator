@@ -23,8 +23,6 @@ Tag only what defines the track: a trait you would cite first to describe it to 
   - `percussive`
   - `minimal`
   - `hypnotic`
-
-  Use `minimal` only for a stripped-down track: few elements (often drums, bass and one or two small motifs), little or no melody.
 - `movement`: how the track makes you move and dance. Examples:
   - `groovy`
   - `punchy`
