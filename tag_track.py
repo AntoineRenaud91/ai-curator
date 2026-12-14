@@ -6,14 +6,20 @@ Usage: uv run tag_track.py <audio_file> [--clip N] [--start S]
 import argparse
 import base64
 import json
+import logging
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NoReturn
 
+import essentia
+import essentia.standard as es
 import openai
 
 SENT_AS_IS = {
@@ -26,11 +32,40 @@ SENT_AS_IS = {
 CONVERTED = (".flac", ".aif", ".aiff")
 MAX_BASE64_BYTES = 50 * 1024 * 1024
 HERE = Path(__file__).resolve().parent
+LOG_FILE = HERE / "logs" / "tag_track.log"
+# Camelot wheel numbers; essentia may spell a key with a sharp or a flat.
+CAMELOT_MINOR = {
+    "G#": 1, "Ab": 1, "D#": 2, "Eb": 2, "A#": 3, "Bb": 3, "F": 4, "C": 5,
+    "G": 6, "D": 7, "A": 8, "E": 9, "B": 10, "F#": 11, "Gb": 11, "C#": 12,
+    "Db": 12,
+}  # fmt: skip
+CAMELOT_MAJOR = {
+    "B": 1, "F#": 2, "Gb": 2, "C#": 3, "Db": 3, "G#": 4, "Ab": 4, "D#": 5,
+    "Eb": 5, "A#": 6, "Bb": 6, "F": 7, "C": 8, "G": 9, "D": 10, "A": 11,
+    "E": 12,
+}  # fmt: skip
+log = logging.getLogger("tag_track")
 
 
 def fail(message: str) -> NoReturn:
     print(f"error: {message}", file=sys.stderr)
     sys.exit(1)
+
+
+def setup_logging() -> None:
+    LOG_FILE.parent.mkdir(exist_ok=True)
+    log.setLevel(logging.INFO)
+    to_file = logging.FileHandler(LOG_FILE, encoding="utf-8")
+    to_file.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+    log.addHandler(to_file)
+    log.addHandler(logging.StreamHandler(sys.stderr))
+
+
+@contextmanager
+def step(track: Path, name: str) -> Generator[None]:
+    started = time.perf_counter()
+    yield
+    log.info("%s | %s | %.2f s", track.name, name, time.perf_counter() - started)
 
 
 def load_env_file(env_file: Path) -> None:
@@ -101,6 +136,24 @@ def duration(track: Path) -> float:
         )
 
 
+def measure_tempo_and_key(track: Path) -> dict[str, Any]:
+    """Measure BPM and key on the whole track, locally and deterministically.
+
+    The "edma" key profile is tuned for electronic dance music.
+    """
+    essentia.log.infoActive = False
+    essentia.log.warningActive = False
+    try:
+        audio = es.MonoLoader(filename=str(track.resolve()), sampleRate=44100)()
+    except RuntimeError as error:
+        fail(f"essentia could not read {track}: {error}")
+    bpm = es.RhythmExtractor2013(method="multifeature")(audio)[0]
+    key, scale, _ = es.KeyExtractor(profileType="edma")(audio)
+    wheel = CAMELOT_MINOR if scale == "minor" else CAMELOT_MAJOR
+    camelot = f"{wheel[key]}{'A' if scale == 'minor' else 'B'}"
+    return {"bpm": round(bpm, 1), "key": f"{key} {scale}", "camelot": camelot}
+
+
 def prepare_audio(
     track: Path,
     workdir: Path,
@@ -146,7 +199,7 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
-def analyse(data_url: str) -> dict[str, Any]:
+def analyse(data_url: str, context: str) -> dict[str, Any]:
     client = openai.OpenAI(max_retries=0)
     try:
         response = client.responses.create(
@@ -155,7 +208,10 @@ def analyse(data_url: str) -> dict[str, Any]:
             input=[
                 {
                     "role": "user",
-                    "content": [{"type": "input_audio", "audio_url": data_url}],
+                    "content": [
+                        {"type": "input_text", "text": context},
+                        {"type": "input_audio", "audio_url": data_url},
+                    ],
                 }
             ],
             text={
@@ -173,7 +229,7 @@ def analyse(data_url: str) -> dict[str, Any]:
         analysis: dict[str, Any] = json.loads(response.output_text)
     except json.JSONDecodeError:
         fail(f"the model answer is not valid JSON:\n{response.output_text}")
-    for field in ("genres", "atmosphere", "elements", "set_moments"):
+    for field in ("genres", "structure", "atmosphere", "movement", "elements"):
         analysis[field] = [tag.lower() for tag in analysis[field]]
     return analysis
 
@@ -182,14 +238,29 @@ def main() -> None:
     args = parse_args(sys.argv[1:])
     load_env_file(HERE / ".env")
     track = check_input(args.track)
-    with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
-        audio = prepare_audio(track, Path(workdir), args.clip, args.start)
-        data_url = to_data_url(audio)
-    text = json.dumps(analyse(data_url), indent=2, ensure_ascii=False)
-    print(text)
-    out = HERE / "out" / f"{track.stem}.json"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(text + "\n", encoding="utf-8")
+    setup_logging()
+    with step(track, "total"):
+        with step(track, "tempo and key"):
+            measures = measure_tempo_and_key(track)
+        with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
+            with step(track, "prepare audio"):
+                audio = prepare_audio(track, Path(workdir), args.clip, args.start)
+            with step(track, "encode"):
+                data_url = to_data_url(audio)
+        context = f"Measured tempo: {measures['bpm']} BPM."
+        if args.clip is not None:
+            context += (
+                f" You hear only a {args.clip:g} s excerpt of the track: tag"
+                " `structure` only from what the excerpt clearly shows, and"
+                " leave it empty if the excerpt is too short to judge."
+            )
+        with step(track, "astra"):
+            analysis = analyse(data_url, context)
+        text = json.dumps({**measures, **analysis}, indent=2, ensure_ascii=False)
+        print(text)
+        out = HERE / "out" / f"{track.stem}.json"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(text + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

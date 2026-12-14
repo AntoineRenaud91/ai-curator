@@ -3,8 +3,9 @@ name = "astra-tagger"
 version = "0.1.0"
 description = "Tag a music track with OpenAI GPT-6.3 Astra for DJ curation"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
+    "essentia>=2.1b6.dev1438",
     "openai>=3.68.0",
 ]
 
