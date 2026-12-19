@@ -25,6 +25,8 @@ import openai
 from numpy.typing import NDArray
 from openai.types.responses import ResponseUserInputContentParam
 
+from library import HERE, load_env_file
+
 SENT_AS_IS = {
     ".wav": "audio/wav",
     ".mp3": "audio/mpeg",
@@ -34,7 +36,6 @@ SENT_AS_IS = {
 }
 CONVERTED = (".flac", ".aif", ".aiff")
 MAX_BASE64_BYTES = 50 * 1024 * 1024
-HERE = Path(__file__).resolve().parent
 LOG_FILE = HERE / "logs" / "tag_track.log"
 # Camelot wheel numbers; essentia may spell a key with a sharp or a flat.
 CAMELOT_MINOR = {
@@ -74,18 +75,6 @@ def step(track: Path, name: str) -> Generator[None]:
     started = time.perf_counter()
     yield
     log.info("%s | %s | %.2f s", track.name, name, time.perf_counter() - started)
-
-
-def load_env_file(env_file: Path) -> None:
-    """Load KEY=VALUE lines into the environment; variables already set win."""
-    if not env_file.is_file():
-        return
-    for line in env_file.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:

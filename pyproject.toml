@@ -7,10 +7,14 @@ requires-python = ">=3.14"
 dependencies = [
     "essentia>=2.1b6.dev1438",
     "openai>=3.68.0",
+    "pyrekordbox>=0.5.0",
 ]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ANN"]
@@ -21,5 +25,10 @@ typeCheckingMode = "strict"
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
