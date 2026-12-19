@@ -2,7 +2,13 @@ from typing import Any
 
 import pytest
 
-from vocabulary import VocabularyError, load_vocabulary, normalise, resolve_tags
+from vocabulary import (
+    VocabularyError,
+    load_vocabulary,
+    normalise,
+    prompt_section,
+    resolve_tags,
+)
 
 VOC: dict[str, Any] = {
     "elements": {
@@ -104,3 +110,27 @@ def test_optional_fields_default() -> None:
 def test_misspelt_or_misshapen_key_stops(bad: dict[str, Any]) -> None:
     with pytest.raises(VocabularyError):
         load_vocabulary(bad)
+
+
+def test_prompt_section_lists_terms_by_category() -> None:
+    vocabulary = load_vocabulary(
+        {
+            "movement": {
+                "terms": [
+                    {
+                        "name": "swung",
+                        "definition": "Delayed off-beats.",
+                        "aliases": ["swing"],
+                    },
+                    {"name": "rolling"},
+                ],
+                "dropped": ["percussive"],
+            },
+            "genres": {"terms": [{"name": "deep house"}]},
+            "elements": {"dropped": ["claps"]},
+        }
+    )
+    assert prompt_section(vocabulary) == (
+        "## Known terms\n\n### `genres`\n\n- deep house\n\n"
+        "### `movement`\n\n- swung: Delayed off-beats.\n- rolling\n"
+    )

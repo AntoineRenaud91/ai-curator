@@ -60,18 +60,22 @@ def select_tracks(
     library: Path,
     count: int,
     repeat: int,
+    outdated: int,
     model: str,
     prompt_hash: str,
     rng: random.Random,
 ) -> Selection:
-    """Draw `count` tracks not yet analysed with this model and prompt, and
-    `repeat` tracks already analysed with them."""
+    """Draw `count` tracks not yet analysed with this model and prompt,
+    `repeat` tracks already analysed with them, and `outdated` tracks analysed
+    only with another model or prompt."""
     analysed = {
         a.get("path")
         for _, a in analyses
         if a.get("model") == model and a.get("prompt_hash") == prompt_hash
     }
+    known = {a.get("path") for _, a in analyses} - analysed
     fresh: list[Track] = []
+    old: list[Track] = []
     done: list[Track] = []
     skipped: list[tuple[str, str]] = []
     for track in tracks:
@@ -84,9 +88,14 @@ def select_tracks(
             )
         elif track.path in analysed:
             done.append(track)
+        elif track.path in known:
+            old.append(track)
         else:
             fresh.append(track)
-    drawn = rng.sample(fresh, min(count, len(fresh)))
+    drawn = rng.sample(old, min(outdated, len(old)))
+    chosen = {track.path for track in drawn}
+    fresh += [track for track in old if track.path not in chosen]
+    drawn += rng.sample(fresh, min(count, len(fresh)))
     drawn += rng.sample(done, min(repeat, len(done)))
     return Selection(drawn, skipped)
 
@@ -142,14 +151,15 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Analyse library tracks in batches.")
     parser.add_argument("--count", type=int, default=0, metavar="N")
     parser.add_argument("--repeat", type=int, default=0, metavar="N")
+    parser.add_argument("--outdated", type=int, default=0, metavar="N")
     parser.add_argument("--jobs", type=int, default=4, metavar="J")
     parser.add_argument("--library", type=Path, metavar="DIR")
     parser.add_argument("--rekordbox-db", type=Path, default=DEFAULT_REKORDBOX_DB)
     args = parser.parse_args(argv)
-    if args.count < 0 or args.repeat < 0 or args.jobs < 1:
-        parser.error("--count and --repeat must be 0 or more, --jobs 1 or more")
-    if not args.count and not args.repeat:
-        parser.error("give --count or --repeat")
+    if min(args.count, args.repeat, args.outdated) < 0 or args.jobs < 1:
+        parser.error("--count, --repeat, --outdated: 0 or more; --jobs: 1 or more")
+    if not args.count and not args.repeat and not args.outdated:
+        parser.error("give --count, --repeat or --outdated")
     return args
 
 
@@ -182,6 +192,7 @@ def main(argv: list[str] | None = None) -> None:
         library,
         args.count,
         args.repeat,
+        args.outdated,
         current_model(),
         prompt_hash(),
         random.Random(),

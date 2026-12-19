@@ -35,7 +35,7 @@ def test_select_count_draws_unanalysed_eligible_tracks(tmp_path: Path) -> None:
         make_track("e"),
     ]
     analyses = [analysis("a"), analysis("b", prompt_hash="other")]
-    sel = select_tracks(tracks, analyses, lib, 10, 0, "m", "h", random.Random(0))
+    sel = select_tracks(tracks, analyses, lib, 10, 0, 0, "m", "h", random.Random(0))
     assert sorted(t.path for t in sel.to_analyse) == ["b", "c"]
     assert dict(sel.skipped) == {
         "d": "longer than 20 min (1300 s)",
@@ -46,15 +46,24 @@ def test_select_count_draws_unanalysed_eligible_tracks(tmp_path: Path) -> None:
 def test_select_repeat_draws_analysed_tracks(tmp_path: Path) -> None:
     lib = make_library(tmp_path, "a", "b")
     tracks = [make_track("a"), make_track("b")]
-    sel = select_tracks(tracks, [analysis("a")], lib, 0, 5, "m", "h", random.Random(0))
+    done = [analysis("a")]
+    sel = select_tracks(tracks, done, lib, 0, 5, 0, "m", "h", random.Random(0))
     assert [t.path for t in sel.to_analyse] == ["a"]
 
 
 def test_select_count_is_capped(tmp_path: Path) -> None:
     lib = make_library(tmp_path, "a", "b", "c")
     tracks = [make_track(name) for name in "abc"]
-    sel = select_tracks(tracks, [], lib, 1, 0, "m", "h", random.Random(0))
+    sel = select_tracks(tracks, [], lib, 1, 0, 0, "m", "h", random.Random(0))
     assert len(sel.to_analyse) == 1
+
+
+def test_select_outdated_draws_tracks_of_another_prompt(tmp_path: Path) -> None:
+    lib = make_library(tmp_path, "a", "b", "c")
+    tracks = [make_track(name) for name in "abc"]
+    analyses = [analysis("a"), analysis("b", prompt_hash="other")]
+    sel = select_tracks(tracks, analyses, lib, 0, 0, 5, "m", "h", random.Random(0))
+    assert [t.path for t in sel.to_analyse] == ["b"]
 
 
 def test_run_batch_appends_successes_and_counts_failures(tmp_path: Path) -> None:

@@ -1,1 +1,890 @@
-{}
+{
+  "genres": {
+    "terms": [
+      {
+        "name": "deep house",
+        "aliases": [
+          "deep tech",
+          "soulful house",
+          "vocal house",
+          "garage house"
+        ]
+      },
+      {
+        "name": "organic house",
+        "aliases": [
+          "ethnic house",
+          "tribal house",
+          "afro house"
+        ]
+      },
+      {
+        "name": "downtempo",
+        "aliases": [
+          "organic downtempo",
+          "ethnic electronica",
+          "psybient",
+          "ethnic downtempo",
+          "ethnic electronic",
+          "ethnotronica",
+          "chillout",
+          "balearic",
+          "latin electronic"
+        ]
+      },
+      {
+        "name": "slow house",
+        "aliases": [
+          "downtempo house"
+        ]
+      },
+      {
+        "name": "tech house",
+        "aliases": [
+          "g-house",
+          "jackin house",
+          "hip house",
+          "hard house",
+          "speed house"
+        ]
+      },
+      {
+        "name": "minimal house",
+        "aliases": [
+          "microhouse",
+          "minimal tech house",
+          "minimal deep tech"
+        ]
+      },
+      {
+        "name": "progressive house",
+        "aliases": [
+          "progressive breaks"
+        ]
+      },
+      {
+        "name": "melodic house"
+      },
+      {
+        "name": "latin house",
+        "aliases": [
+          "guaracha"
+        ]
+      },
+      {
+        "name": "funky house",
+        "aliases": [
+          "electronic funk",
+          "funk"
+        ]
+      },
+      {
+        "name": "house",
+        "aliases": [
+          "electro house"
+        ]
+      },
+      {
+        "name": "electronica",
+        "aliases": [
+          "organic electronic",
+          "organic electronica"
+        ]
+      },
+      {
+        "name": "techno",
+        "aliases": [
+          "raw techno",
+          "groove techno",
+          "slow techno",
+          "tribal techno",
+          "progressive techno"
+        ]
+      },
+      {
+        "name": "minimal techno"
+      },
+      {
+        "name": "melodic techno"
+      },
+      {
+        "name": "hypnotic techno",
+        "aliases": [
+          "deep techno",
+          "psychedelic techno"
+        ]
+      },
+      {
+        "name": "acid house",
+        "aliases": [
+          "acid",
+          "acid techno"
+        ]
+      },
+      {
+        "name": "dub",
+        "aliases": [
+          "dub house",
+          "dub techno"
+        ]
+      },
+      {
+        "name": "disco",
+        "aliases": [
+          "nu disco",
+          "disco house"
+        ]
+      },
+      {
+        "name": "breakbeat"
+      },
+      {
+        "name": "indie dance",
+        "aliases": [
+          "dance pop"
+        ]
+      },
+      {
+        "name": "nu jazz",
+        "aliases": [
+          "acid jazz",
+          "jazz house",
+          "jazzy house",
+          "jazz fusion"
+        ]
+      },
+      {
+        "name": "trip hop",
+        "aliases": [
+          "instrumental hip hop",
+          "chillhop",
+          "hip hop"
+        ]
+      },
+      {
+        "name": "bass music",
+        "aliases": [
+          "bass house",
+          "midtempo bass",
+          "experimental bass",
+          "psychedelic bass",
+          "dubstep",
+          "glitch hop"
+        ]
+      },
+      {
+        "name": "psytrance",
+        "aliases": [
+          "psytech",
+          "full-on psytrance",
+          "progressive trance",
+          "trance"
+        ]
+      },
+      {
+        "name": "psychill",
+        "aliases": [
+          "psydub",
+          "psychedelic downtempo"
+        ]
+      }
+    ],
+    "dropped": [
+      "classical crossover",
+      "comedy skit",
+      "djent",
+      "eurodance",
+      "funk metal",
+      "instrumental metal",
+      "math metal",
+      "progressive metal",
+      "psychedelic rock",
+      "son cubano",
+      "soul",
+      "spoken word"
+    ]
+  },
+  "atmosphere": {
+    "terms": [
+      {
+        "name": "hypnotic"
+      },
+      {
+        "name": "playful",
+        "aliases": [
+          "quirky",
+          "cheeky",
+          "humorous",
+          "carnivalesque",
+          "theatrical"
+        ]
+      },
+      {
+        "name": "psychedelic",
+        "aliases": [
+          "trippy"
+        ]
+      },
+      {
+        "name": "warm",
+        "aliases": [
+          "lush",
+          "intimate",
+          "sensual",
+          "sultry"
+        ]
+      },
+      {
+        "name": "dreamy",
+        "aliases": [
+          "ethereal",
+          "hazy",
+          "atmospheric"
+        ]
+      },
+      {
+        "name": "organic",
+        "aliases": [
+          "earthy"
+        ]
+      },
+      {
+        "name": "mysterious",
+        "aliases": [
+          "mystical",
+          "eerie",
+          "spiritual"
+        ]
+      },
+      {
+        "name": "funky",
+        "aliases": [
+          "groovy"
+        ]
+      },
+      {
+        "name": "deep",
+        "aliases": [
+          "nocturnal",
+          "underground"
+        ]
+      },
+      {
+        "name": "dark",
+        "aliases": [
+          "ominous",
+          "menacing",
+          "tense",
+          "aggressive"
+        ]
+      },
+      {
+        "name": "futuristic",
+        "aliases": [
+          "alien",
+          "robotic",
+          "mechanical",
+          "metallic",
+          "electronic",
+          "technical",
+          "sleek"
+        ]
+      },
+      {
+        "name": "spacey",
+        "aliases": [
+          "spacy",
+          "spacious",
+          "expansive",
+          "aquatic"
+        ]
+      },
+      {
+        "name": "tribal",
+        "aliases": [
+          "ritualistic"
+        ]
+      },
+      {
+        "name": "ethnic",
+        "aliases": [
+          "middle eastern",
+          "anatolian",
+          "indian",
+          "oriental",
+          "african"
+        ]
+      },
+      {
+        "name": "latin",
+        "aliases": [
+          "cuban"
+        ]
+      },
+      {
+        "name": "tropical",
+        "aliases": [
+          "sunny"
+        ]
+      },
+      {
+        "name": "melancholic",
+        "aliases": [
+          "wistful",
+          "bittersweet",
+          "nostalgic"
+        ]
+      },
+      {
+        "name": "soulful"
+      },
+      {
+        "name": "jazzy"
+      },
+      {
+        "name": "cinematic",
+        "aliases": [
+          "epic",
+          "dramatic",
+          "majestic",
+          "orchestral"
+        ]
+      },
+      {
+        "name": "mellow",
+        "aliases": [
+          "laid-back",
+          "serene",
+          "smooth",
+          "peaceful",
+          "casual",
+          "cool"
+        ]
+      },
+      {
+        "name": "uplifting",
+        "aliases": [
+          "euphoric",
+          "festive",
+          "feel-good",
+          "bright"
+        ]
+      },
+      {
+        "name": "raw",
+        "aliases": [
+          "gritty",
+          "dry",
+          "stripped-back"
+        ]
+      },
+      {
+        "name": "retro",
+        "aliases": [
+          "old school"
+        ]
+      }
+    ],
+    "dropped": [
+      "brassy",
+      "conversational",
+      "french",
+      "twangy",
+      "western",
+      "dubwise",
+      "dubbed out",
+      "dubbed-out",
+      "dubby",
+      "dub reggae"
+    ]
+  },
+  "movement": {
+    "terms": [
+      {
+        "name": "rolling",
+        "definition": "Continuous, even flow of drums and bass that carries the track forward without accents.",
+        "aliases": [
+          "rolling bassline",
+          "rolling percussion"
+        ]
+      },
+      {
+        "name": "straight",
+        "definition": "Rigid, on-the-grid rhythm without swing or syncopation.",
+        "aliases": [
+          "steady"
+        ]
+      },
+      {
+        "name": "driving",
+        "definition": "Insistent rhythm that pushes forward and builds urgency.",
+        "aliases": [
+          "pulsating"
+        ]
+      },
+      {
+        "name": "bouncy",
+        "definition": "Elastic rhythm with a clear up-and-down bounce between kick and bass.",
+        "aliases": [
+          "head nodding",
+          "swaying"
+        ]
+      },
+      {
+        "name": "syncopated",
+        "definition": "Accents placed off the expected beats.",
+        "aliases": [
+          "syncopated bass",
+          "syncopated percussion",
+          "syncopated bassline",
+          "stuttering"
+        ]
+      },
+      {
+        "name": "swung",
+        "definition": "Off-beat notes delayed, giving a shuffle; the intensity says how much swing.",
+        "aliases": [
+          "shuffling",
+          "swinging",
+          "slightly swung",
+          "shuffling percussion",
+          "swing",
+          "slight swing",
+          "swung percussion"
+        ]
+      },
+      {
+        "name": "broken",
+        "definition": "Kick pattern that leaves the regular four-on-the-floor: breakbeat, half-time, stop and go.",
+        "aliases": [
+          "broken beat",
+          "broken beats",
+          "half-time",
+          "backbeat",
+          "stop and go"
+        ]
+      },
+      {
+        "name": "polyrhythmic",
+        "definition": "Several rhythmic patterns of different lengths layered on each other.",
+        "aliases": [
+          "layered percussion",
+          "interlocking percussion",
+          "intricate percussion",
+          "layered",
+          "tribal groove"
+        ]
+      },
+      {
+        "name": "offbeat",
+        "definition": "Bass or percussion sitting between the kicks.",
+        "aliases": [
+          "offbeat bass",
+          "offbeat accents",
+          "offbeat percussion",
+          "offbeat hats",
+          "offbeat hi-hats"
+        ]
+      },
+      {
+        "name": "dubby",
+        "definition": "Rhythm shaped by echo, delay and reverb on the drums and percussion.",
+        "aliases": [
+          "dub delay",
+          "dub groove",
+          "echo-driven",
+          "dubbed out",
+          "echoing",
+          "dubwise",
+          "dub delays",
+          "dub echoes",
+          "dubwise echoes"
+        ]
+      }
+    ],
+    "dropped": [
+      "four on the floor",
+      "four-on-the-floor",
+      "percussive",
+      "double bass drumming",
+      "funky",
+      "hypnotic",
+      "laid-back",
+      "laid back",
+      "double kick",
+      "drum fills",
+      "loop-driven",
+      "looping",
+      "loopy",
+      "repetitive"
+    ]
+  },
+  "elements": {
+    "terms": [
+      {
+        "name": "shakers",
+        "aliases": [
+          "shaker"
+        ]
+      },
+      {
+        "name": "hand percussion",
+        "aliases": [
+          "bongos",
+          "congas",
+          "ethnic percussion",
+          "hand drums",
+          "latin percussion",
+          "tribal percussion"
+        ]
+      },
+      {
+        "name": "wooden percussion",
+        "aliases": [
+          "woodblock",
+          "woodblock percussion",
+          "wooden clicks"
+        ]
+      },
+      {
+        "name": "metallic percussion",
+        "aliases": [
+          "metallic hits",
+          "metallic plucks"
+        ]
+      },
+      {
+        "name": "mallets",
+        "aliases": [
+          "bell-like plucks",
+          "mallet melody",
+          "mallet percussion",
+          "mallet plucks",
+          "mallet-like synth"
+        ]
+      },
+      {
+        "name": "pads",
+        "aliases": [
+          "atmospheric drone",
+          "atmospheric drones",
+          "atmospheric pads",
+          "atmospheric synth pads",
+          "choir-like textures",
+          "synth drone",
+          "synth pads"
+        ]
+      },
+      {
+        "name": "synth stabs",
+        "aliases": [
+          "dub chord stabs",
+          "guttural synth stabs",
+          "melodic synth stabs",
+          "percussive synth stabs",
+          "resonant synth stabs",
+          "sweeping synth chords",
+          "synth chord stabs",
+          "synth chords"
+        ]
+      },
+      {
+        "name": "plucked synth",
+        "aliases": [
+          "funky plucked riff",
+          "hollow synth plucks",
+          "plucked melody",
+          "plucked synth lead",
+          "plucked synth riff",
+          "plucked synths",
+          "plucky synth",
+          "synth plucks"
+        ]
+      },
+      {
+        "name": "synth lead",
+        "aliases": [
+          "bubbling synth",
+          "buzzy synth lead",
+          "flute-like lead",
+          "flute-like synth",
+          "melodic synth",
+          "percussive synths",
+          "pitch-bending lead",
+          "pitch-bending synth",
+          "pitch-bent synth",
+          "psychedelic synths",
+          "resonant synth",
+          "saw synth lead",
+          "squeaky synth",
+          "synth textures",
+          "twangy synth"
+        ]
+      },
+      {
+        "name": "arpeggio",
+        "aliases": [
+          "arpeggiated synth",
+          "plucked synth sequence",
+          "synth arpeggio",
+          "synth arpeggios"
+        ]
+      },
+      {
+        "name": "acid synth",
+        "aliases": [
+          "acid synth lead",
+          "squelchy acid synth",
+          "squelchy synth",
+          "squelchy synth bass"
+        ]
+      },
+      {
+        "name": "bleeps",
+        "aliases": [
+          "bleeps and bloops",
+          "bleepy synth",
+          "electronic bleeps",
+          "synth bleeps"
+        ]
+      },
+      {
+        "name": "sound effects",
+        "aliases": [
+          "bird calls",
+          "bird sounds",
+          "bubbling synth effects",
+          "bubbly synth effects",
+          "delay effects",
+          "dub effects",
+          "electronic effects",
+          "filter sweep",
+          "filter sweeps",
+          "filtered effects",
+          "filtered synth sweeps",
+          "glitch effects",
+          "glitchy effects",
+          "growling effects",
+          "noise sweeps",
+          "psychedelic effects",
+          "psychedelic sound effects",
+          "psychedelic synth effects",
+          "rising effects",
+          "room noise",
+          "siren effects",
+          "sweeping effects",
+          "synth effects",
+          "synth sweeps",
+          "water droplets",
+          "water sounds",
+          "whistle",
+          "whistling"
+        ]
+      },
+      {
+        "name": "vocal chops",
+        "aliases": [
+          "breathy vocal samples",
+          "chopped female vocals",
+          "chopped male vocals",
+          "chopped vocal loop",
+          "chopped vocal sample",
+          "chopped vocals",
+          "female vocal sample",
+          "female vocal samples",
+          "female vocal snippets",
+          "looped vocal",
+          "looped vocal chops",
+          "low male vocal sample",
+          "male vocal chops",
+          "male vocal shouts",
+          "processed male vocal samples",
+          "processed vocal sample",
+          "processed vocal samples",
+          "vocal delay",
+          "vocal echoes",
+          "vocal samples",
+          "vocal snippets",
+          "vocal stutters",
+          "vocal whoops",
+          "whispered vocal sample"
+        ]
+      },
+      {
+        "name": "spoken word",
+        "aliases": [
+          "female spoken vocals",
+          "female spoken word",
+          "french female spoken word",
+          "french speech",
+          "male dialogue",
+          "male rap sample",
+          "male rap samples",
+          "male speech sample",
+          "male spoken vocal",
+          "male spoken vocals",
+          "male spoken word",
+          "phone playback",
+          "rap sample",
+          "spanish male spoken word",
+          "spanish speech sample",
+          "spanish spoken word",
+          "spoken female vocal",
+          "spoken male vocal",
+          "spoken word sample",
+          "spoken word samples"
+        ]
+      },
+      {
+        "name": "male vocals",
+        "aliases": [
+          "backing vocals",
+          "chant",
+          "ethnic male vocals",
+          "humming",
+          "male soul vocals",
+          "male spanish vocals",
+          "vocal harmonies"
+        ]
+      },
+      {
+        "name": "female vocals",
+        "aliases": [
+          "airy vocals",
+          "female vocal",
+          "french female vocals",
+          "indian female vocals",
+          "operatic female vocals",
+          "processed female vocal",
+          "spanish female vocals",
+          "turkish female vocals"
+        ]
+      },
+      {
+        "name": "guitar",
+        "aliases": [
+          "acoustic guitar",
+          "distorted electric guitar",
+          "electric guitar",
+          "electric guitar licks",
+          "electric guitar riff",
+          "funk guitar",
+          "palm-muted riffs",
+          "plucked acoustic guitar",
+          "plucked guitar",
+          "twangy electric guitar"
+        ]
+      },
+      {
+        "name": "piano",
+        "aliases": [
+          "electric piano",
+          "latin piano",
+          "mellow plucked keys",
+          "organ chords",
+          "piano chords",
+          "piano stabs"
+        ]
+      },
+      {
+        "name": "strings",
+        "aliases": [
+          "bowed strings",
+          "clean plucked strings",
+          "disco strings",
+          "orchestral strings",
+          "oud-like plucked strings",
+          "plucked acoustic strings",
+          "plucked strings",
+          "staccato strings",
+          "string pads",
+          "string-like melodies",
+          "string-like synths",
+          "synth strings",
+          "twangy plucked strings"
+        ]
+      },
+      {
+        "name": "brass",
+        "aliases": [
+          "brass melody",
+          "brass stabs",
+          "brassy synth",
+          "brassy synth lead",
+          "brassy synth stabs",
+          "horn riff",
+          "horn section",
+          "muted trumpet",
+          "saxophone",
+          "saxophone riff",
+          "trumpet"
+        ]
+      },
+      {
+        "name": "live instruments",
+        "definition": "How much the track relies on played acoustic or electric instruments rather than programmed sounds."
+      }
+    ],
+    "dropped": [
+      "bass guitar",
+      "bouncy synth bass",
+      "clap",
+      "claps",
+      "clicky percussion",
+      "crisp clap",
+      "crisp claps",
+      "crisp hi-hats",
+      "crunchy snare",
+      "deep bass",
+      "deep bassline",
+      "distorted synth bass",
+      "double bass drums",
+      "double kick",
+      "drum breaks",
+      "drum fills",
+      "dry claps",
+      "electric bass",
+      "electronic percussion",
+      "electronic toms",
+      "finger snaps",
+      "funky bassline",
+      "glitchy percussion",
+      "hollow bass synth",
+      "live drums",
+      "modulated bass",
+      "open hi-hats",
+      "percussion",
+      "percussive clicks",
+      "pitched percussion",
+      "plucked bass",
+      "plucky synth bass",
+      "pulsing bassline",
+      "punchy bassline",
+      "punchy kick",
+      "rattling hi-hats",
+      "rolling bass",
+      "rolling bassline",
+      "rolling sub bass",
+      "rolling synth bass",
+      "round bass",
+      "round bassline",
+      "round synth bass",
+      "rounded bassline",
+      "rounded synth bass",
+      "rubbery bass",
+      "rubbery bassline",
+      "rubbery synth bass",
+      "shuffling percussion",
+      "slap bass",
+      "snare",
+      "snare clap",
+      "snare fills",
+      "snare roll",
+      "snare rolls",
+      "sub bass",
+      "synth bass",
+      "warm bassline",
+      "wobbling synth bass"
+    ]
+  }
+}

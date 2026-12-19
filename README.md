@@ -48,7 +48,10 @@ The analysis record is printed on stdout; nothing is written to disk.
 - The file sent must fit in 50 MiB once base64-encoded; the API also caps a
   track at 20 minutes. Cost: about 1,200 input tokens per minute of audio.
 
-The prompt sent to the model is `prompt.md`; the output format is `schema.json`.
+The prompt sent to the model is `prompt.md` followed by the names and
+definitions of the terms of `vocabulary.json`; the output format is
+`schema.json`. A change of `vocabulary.json` leaves `prompt_hash` as it is, so
+the terms can grow without making the analyses outdated.
 
 ### Record
 
@@ -97,7 +100,7 @@ mostly on the bass.
 ## Analyse the library in batches
 
 ```bash
-uv run tag_library.py [--count N] [--repeat N] [--jobs J] [--library DIR] [--rekordbox-db FILE]
+uv run tag_library.py [--count N] [--repeat N] [--outdated N] [--jobs J] [--library DIR] [--rekordbox-db FILE]
 ```
 
 The tracks come from the rekordbox database (read-only; default
@@ -106,8 +109,9 @@ The tracks come from the rekordbox database (read-only; default
 - A track is "analysed" when `analyses.jsonl` has a line with the current
   `model` and `prompt_hash`.
 - `--count N` draws N random tracks among those not analysed; `--repeat N`
-  draws N among those already analysed and analyses them once more. At least
-  one of the two is required; they add up.
+  draws N among those already analysed and analyses them once more;
+  `--outdated N` draws N among those analysed only with another model or
+  prompt. At least one of the three is required; they add up.
 - `--jobs J` runs J analyses in parallel (default 4).
 - A track whose audio file is missing, or longer than 20 minutes, is skipped.
   A failed analysis (OpenAI error, refusal, unreadable file) is logged to

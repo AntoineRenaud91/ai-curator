@@ -90,3 +90,18 @@ def resolve_tags(
         if name not in resolved or intensity > resolved[name][0]:
             resolved[name] = (intensity, raw)
     return resolved
+
+
+def prompt_section(vocabulary: dict[str, CategoryRules]) -> str:
+    """The known terms of each category, as the last section of the prompt."""
+    lines = ["## Known terms"]
+    for category in CATEGORIES:
+        terms = vocabulary[category].terms if category in vocabulary else []
+        if not terms:
+            continue
+        lines += ["", f"### `{category}`", ""]
+        lines += [
+            f"- {term.name}: {term.definition}" if term.definition else f"- {term.name}"
+            for term in terms
+        ]
+    return "\n".join(lines) + "\n"

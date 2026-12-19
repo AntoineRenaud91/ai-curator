@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 from openai.types.responses import ResponseUserInputContentParam
 
 from library import HERE, current_model, load_env_file, prompt_hash
+from vocabulary import load_vocabulary, prompt_section
 
 SENT_AS_IS = {
     ".wav": "audio/wav",
@@ -313,6 +314,13 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
+def instructions() -> str:
+    """prompt.md followed by the known terms of vocabulary.json."""
+    vocabulary = load_vocabulary(json.loads((HERE / "vocabulary.json").read_text()))
+    prompt = (HERE / "prompt.md").read_text(encoding="utf-8")
+    return f"{prompt}\n{prompt_section(vocabulary)}"
+
+
 def ask_astra(
     content: list[ResponseUserInputContentParam],
 ) -> tuple[dict[str, Any], dict[str, int]]:
@@ -321,7 +329,7 @@ def ask_astra(
     try:
         response = client.responses.create(
             model=current_model(),
-            instructions=(HERE / "prompt.md").read_text(encoding="utf-8"),
+            instructions=instructions(),
             input=[
                 {
                     "role": "user",
