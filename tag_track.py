@@ -56,6 +56,10 @@ THIRD_EXCERPT_FROM = 300
 log = logging.getLogger("tag_track")
 
 
+class TrackError(Exception):
+    """A failure inside the analysis of one track."""
+
+
 def fail(message: str) -> NoReturn:
     print(f"error: {message}", file=sys.stderr)
     sys.exit(1)
@@ -108,13 +112,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def check_input(track: Path) -> Path:
-    if not os.environ.get("OPENAI_API_KEY"):
-        fail("OPENAI_API_KEY is not set (copy .env.example to .env and fill it in)")
     if not track.is_file():
-        fail(f"file not found: {track}")
+        raise TrackError(f"file not found: {track}")
     if track.suffix.lower() not in (*SENT_AS_IS, *CONVERTED):
         accepted = ", ".join((*SENT_AS_IS, *CONVERTED))
-        fail(f"unsupported extension {track.suffix!r}; accepted: {accepted}")
+        raise TrackError(
+            f"unsupported extension {track.suffix!r}; accepted: {accepted}"
+        )
     return track
 
 
@@ -125,7 +129,9 @@ def base64_size(audio: Path) -> int:
 def duration(track: Path) -> float:
     ffprobe = shutil.which("ffprobe")
     if ffprobe is None:
-        fail("ffprobe is needed to find the middle of the track: brew install ffmpeg")
+        raise TrackError(
+            "ffprobe is needed to find the middle of the track: brew install ffmpeg"
+        )
     result = subprocess.run(
         [ffprobe, "-v", "error", "-show_entries", "format=duration"]
         + ["-of", "csv=p=0", f"file:{track.resolve()}"],
@@ -135,13 +141,31 @@ def duration(track: Path) -> float:
     try:
         return float(result.stdout.strip())
     except ValueError:
-        fail(
+        raise TrackError(
             f"ffprobe could not read the duration of {track}:\n{result.stderr.strip()}"
-        )
+        ) from None
 
 
 def zscore(values: NDArray[np.float64]) -> NDArray[np.float64]:
     return (values - values.mean()) / (values.std() + 1e-9)
+
+
+def window_loudness_lufs(
+    short_term: NDArray[np.float64], start: float, length: float
+) -> float:
+    """Loudness of a window, averaged as power; short-term values come every 0.1 s."""
+    first, last = round(start * 10), round((start + length) * 10)
+    power = np.mean(np.power(10, short_term[first:last] / 10))
+    return round(float(10 * np.log10(power)), 1)
+
+
+def window_low_db(
+    low: NDArray[np.float32], start: float, length: float, rate: int = 44100
+) -> float:
+    """Power below 150 Hz over a window, in dB."""
+    first, last = round(start * rate), round((start + length) * rate)
+    power = np.mean(np.square(low[first:last], dtype=np.float64))
+    return round(float(10 * np.log10(power + 1e-12)), 1)
 
 
 def pick_excerpts(
@@ -179,8 +203,10 @@ def pick_excerpts(
 def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]], float]:
     """Measure the whole track locally and deterministically.
 
-    Returns BPM, key, integrated loudness and the loudness of the loudest 8
-    bars, the excerpts to send (role, start in seconds) and their length.
+    Returns the measures (tempo, key, integrated loudness, loudness of the
+    loudest 8 bars, loudness of the quietest excerpt, bass power of the loudest
+    excerpt, duration), the excerpts to send (role, start in seconds) and their
+    length.
     The "edma" key profile is tuned for electronic dance music. Intensity mixes
     short-term loudness and the energy below 150 Hz, so a break without kick or
     bass scores low even when pads stay loud.
@@ -192,7 +218,7 @@ def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]],
         mono = es.MonoLoader(filename=path, sampleRate=44100)()
         stereo, rate, *_ = es.AudioLoader(filename=path)()
     except RuntimeError as error:
-        fail(f"essentia could not read {track}: {error}")
+        raise TrackError(f"essentia could not read {track}: {error}") from error
     bpm, beats, *_ = es.RhythmExtractor2013(method="multifeature")(mono)
     key, scale, _ = es.KeyExtractor(profileType="edma")(mono)
     wheel = CAMELOT_MINOR if scale == "minor" else CAMELOT_MAJOR
@@ -200,7 +226,8 @@ def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]],
     _, short_term, integrated, _ = es.LoudnessEBUR128(sampleRate=rate, hopSize=0.1)(
         stereo
     )
-    loudness = np.asarray(short_term, dtype=np.float64)
+    short = np.asarray(short_term, dtype=np.float64)
+    loudness = short
     # Loudness is averaged as power, not in dB, as EBU R128 does; short-term
     # values come every 0.1 s.
     power = np.power(10, loudness / 10)
@@ -218,14 +245,22 @@ def measure_track(track: Path) -> tuple[dict[str, Any], list[tuple[str, float]],
     )
     intensity = zscore(loudness[:seconds]) + zscore(10 * np.log10(low_power + 1e-12))
     length = round(EXCERPT_BARS * 4 * 60 / bpm)
+    excerpts = pick_excerpts(intensity, length, beats)
+    starts = dict(excerpts)
+    break_start = starts.get("quietest section")
     measures = {
         "bpm": round(bpm, 1),
         "key": f"{key} {scale}",
         "camelot": camelot,
         "loudness_lufs": round(integrated, 1),
         "loudness_peak_lufs": round(float(10 * np.log10(peak_power)), 1),
+        "loudness_break_lufs": None
+        if break_start is None
+        else window_loudness_lufs(short, break_start, length),
+        "low_peak_db": window_low_db(low, starts["loudest section"], length),
+        "duration": round(len(mono) / 44100, 1),
     }
-    return measures, pick_excerpts(intensity, length, beats), length
+    return measures, excerpts, length
 
 
 def prepare_audio(
@@ -245,7 +280,9 @@ def prepare_audio(
         return track
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        fail(f"ffmpeg is needed to convert {track.name}: brew install ffmpeg")
+        raise TrackError(
+            f"ffmpeg is needed to convert {track.name}: brew install ffmpeg"
+        )
     excerpt: list[str] = []
     if clip is not None:
         if start is None:
@@ -260,7 +297,7 @@ def prepare_audio(
         text=True,
     )
     if result.returncode != 0:
-        fail(f"ffmpeg could not convert {track}:\n{result.stderr.strip()}")
+        raise TrackError(f"ffmpeg could not convert {track}:\n{result.stderr.strip()}")
     return mp3
 
 
@@ -268,7 +305,9 @@ def to_data_url(audio: Path) -> str:
     size = base64_size(audio)
     if size > MAX_BASE64_BYTES:
         mib = size / 1024 / 1024
-        fail(f"{audio.name} is {mib:.1f} MiB once base64-encoded; the limit is 50 MiB")
+        raise TrackError(
+            f"{audio.name} is {mib:.1f} MiB once base64-encoded; the limit is 50 MiB"
+        )
     encoded = base64.b64encode(audio.read_bytes()).decode("ascii")
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
@@ -295,11 +334,13 @@ def analyse(content: list[ResponseUserInputContentParam]) -> dict[str, Any]:
             },
         )
     except openai.OpenAIError as error:
-        fail(f"OpenAI API error: {error}")
+        raise TrackError(f"OpenAI API error: {error}") from error
     try:
         analysis: dict[str, Any] = json.loads(response.output_text)
     except json.JSONDecodeError:
-        fail(f"the model answer is not valid JSON:\n{response.output_text}")
+        raise TrackError(
+            f"the model answer is not valid JSON:\n{response.output_text}"
+        ) from None
     for field in ("genres", "atmosphere", "movement", "elements"):
         analysis[field] = [tag.lower() for tag in analysis[field]]
     return analysis
@@ -312,8 +353,17 @@ def clock(seconds: float) -> str:
 def main() -> None:
     args = parse_args(sys.argv[1:])
     load_env_file(HERE / ".env")
-    track = check_input(args.track)
+    if not os.environ.get("OPENAI_API_KEY"):
+        fail("OPENAI_API_KEY is not set (copy .env.example to .env and fill it in)")
     setup_logging()
+    try:
+        run(args)
+    except TrackError as error:
+        fail(str(error))
+
+
+def run(args: argparse.Namespace) -> None:
+    track = check_input(args.track)
     with step(track, "total"):
         with step(track, "measure"):
             measures, excerpts, length = measure_track(track)
