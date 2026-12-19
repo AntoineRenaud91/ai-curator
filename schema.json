@@ -13,36 +13,96 @@
     "genres": {
       "type": "array",
       "items": {
-        "type": "string"
-      },
-      "description": "Genre and sub-genres, lower-case"
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "English, lower-case"
+          },
+          "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "tag",
+          "intensity"
+        ],
+        "additionalProperties": false
+      }
     },
     "atmosphere": {
       "type": "array",
       "items": {
-        "type": "string"
-      },
-      "description": "Character of the sounds, lower-case"
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "English, lower-case"
+          },
+          "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "tag",
+          "intensity"
+        ],
+        "additionalProperties": false
+      }
     },
     "movement": {
       "type": "array",
       "items": {
-        "type": "string"
-      },
-      "description": "How the track makes you move and dance, lower-case"
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "English, lower-case"
+          },
+          "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "tag",
+          "intensity"
+        ],
+        "additionalProperties": false
+      }
     },
     "elements": {
       "type": "array",
       "items": {
-        "type": "string"
-      },
-      "description": "Notable elements (instruments, voices, textures), lower-case"
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "English, lower-case"
+          },
+          "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "tag",
+          "intensity"
+        ],
+        "additionalProperties": false
+      }
     },
     "energy": {
       "type": "integer",
       "minimum": 1,
       "maximum": 5,
-      "description": "Perceived energy from overall loudness and kick/bass power, not BPM: 1 delicate, 5 massive kick and bass"
+      "description": "Energy from the kick and bass, independent of BPM: 1 no beat, 5 hits hard"
     },
     "description": {
       "type": "string",

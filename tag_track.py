@@ -15,6 +15,7 @@ import tempfile
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -25,7 +26,7 @@ import openai
 from numpy.typing import NDArray
 from openai.types.responses import ResponseUserInputContentParam
 
-from library import HERE, load_env_file
+from library import HERE, current_model, load_env_file, prompt_hash
 
 SENT_AS_IS = {
     ".wav": "audio/wav",
@@ -312,11 +313,14 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
-def analyse(content: list[ResponseUserInputContentParam]) -> dict[str, Any]:
+def ask_astra(
+    content: list[ResponseUserInputContentParam],
+) -> tuple[dict[str, Any], dict[str, int]]:
+    """Send the audio to Astra; return its JSON unchanged and the token usage."""
     client = openai.OpenAI(max_retries=0)
     try:
         response = client.responses.create(
-            model=os.environ.get("ASTRA_MODEL") or "gpt-6.3-astra",
+            model=current_model(),
             instructions=(HERE / "prompt.md").read_text(encoding="utf-8"),
             input=[
                 {
@@ -335,35 +339,36 @@ def analyse(content: list[ResponseUserInputContentParam]) -> dict[str, Any]:
         )
     except openai.OpenAIError as error:
         raise TrackError(f"OpenAI API error: {error}") from error
+    if not response.output_text:
+        raise TrackError(
+            f"Astra returned no answer (status {response.status},"
+            f" incomplete: {response.incomplete_details})"
+        )
     try:
         analysis: dict[str, Any] = json.loads(response.output_text)
     except json.JSONDecodeError:
         raise TrackError(
             f"the model answer is not valid JSON:\n{response.output_text}"
         ) from None
-    for field in ("genres", "atmosphere", "movement", "elements"):
-        analysis[field] = [tag.lower() for tag in analysis[field]]
-    return analysis
+    usage = response.usage
+    return analysis, {
+        "input_tokens": usage.input_tokens if usage else 0,
+        "output_tokens": usage.output_tokens if usage else 0,
+    }
 
 
 def clock(seconds: float) -> str:
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
-def main() -> None:
-    args = parse_args(sys.argv[1:])
-    load_env_file(HERE / ".env")
-    if not os.environ.get("OPENAI_API_KEY"):
-        fail("OPENAI_API_KEY is not set (copy .env.example to .env and fill it in)")
-    setup_logging()
-    try:
-        run(args)
-    except TrackError as error:
-        fail(str(error))
-
-
-def run(args: argparse.Namespace) -> None:
-    track = check_input(args.track)
+def analyse_track(
+    track: Path,
+    full: bool = False,
+    clip: float | None = None,
+    start: float | None = None,
+) -> dict[str, Any]:
+    """Analyse one track: local measures, then Astra. Raises TrackError."""
+    check_input(track)
     with step(track, "total"):
         with step(track, "measure"):
             measures, excerpts, length = measure_track(track)
@@ -371,29 +376,27 @@ def run(args: argparse.Namespace) -> None:
         content: list[ResponseUserInputContentParam] = []
         with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
             with step(track, "prepare audio"):
-                if args.full:
+                if full:
                     audios = [prepare_audio(track, Path(workdir))]
                     labels = [f"{tempo} You hear the whole track."]
-                elif args.clip is not None:
-                    audios = [
-                        prepare_audio(track, Path(workdir), args.clip, args.start)
-                    ]
-                    labels = [f"{tempo} You hear a {args.clip:g} s excerpt."]
+                elif clip is not None:
+                    audios = [prepare_audio(track, Path(workdir), clip, start)]
+                    labels = [f"{tempo} You hear a {clip:g} s excerpt."]
                 else:
                     audios = [
-                        prepare_audio(track, Path(workdir), length, start)
-                        for _, start in excerpts
+                        prepare_audio(track, Path(workdir), length, begin)
+                        for _, begin in excerpts
                     ]
                     labels = [
-                        f"Excerpt {number}: {role}, {clock(start)}"
-                        f"-{clock(start + length)}."
-                        for number, (role, start) in enumerate(excerpts, 1)
+                        f"Excerpt {number}: {role}, {clock(begin)}"
+                        f"-{clock(begin + length)}."
+                        for number, (role, begin) in enumerate(excerpts, 1)
                     ]
                     content.append(
                         {
                             "type": "input_text",
                             "text": f"{tempo} You hear {len(excerpts)} excerpts"
-                            f" of a {clock(duration(track))} track.",
+                            f" of a {clock(measures['duration'])} track.",
                         }
                     )
             with step(track, "encode"):
@@ -403,19 +406,38 @@ def run(args: argparse.Namespace) -> None:
                         {"type": "input_audio", "audio_url": to_data_url(audio)}
                     )
         with step(track, "astra"):
-            analysis = analyse(content)
-        bpm = round(measures["bpm"] * analysis.pop("bpm_factor"), 1)
-        result = {"bpm": bpm, "bpm_measured": measures.pop("bpm"), **measures}
-        if not args.full and args.clip is None:
-            result["excerpts"] = [
-                {"role": role, "start": clock(start), "end": clock(start + length)}
-                for role, start in excerpts
-            ]
-        text = json.dumps({**result, **analysis}, indent=2, ensure_ascii=False)
-        print(text)
-        out = HERE / "out" / f"{track.stem}.json"
-        out.parent.mkdir(exist_ok=True)
-        out.write_text(text + "\n", encoding="utf-8")
+            astra, usage = ask_astra(content)
+    return {
+        "analysed_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "model": current_model(),
+        "prompt_hash": prompt_hash(),
+        "usage": usage,
+        "measures": measures,
+        "excerpts": []
+        if full or clip is not None
+        else [
+            {
+                "role": role,
+                "start": round(begin, 1),
+                "end": round(begin + length, 1),
+            }
+            for role, begin in excerpts
+        ],
+        "astra": astra,
+    }
+
+
+def main() -> None:
+    args = parse_args(sys.argv[1:])
+    load_env_file(HERE / ".env")
+    if not os.environ.get("OPENAI_API_KEY"):
+        fail("OPENAI_API_KEY is not set (copy .env.example to .env and fill it in)")
+    setup_logging()
+    try:
+        record = analyse_track(args.track, args.full, args.clip, args.start)
+    except TrackError as error:
+        fail(str(error))
+    print(json.dumps(record, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
+import tag_track
 from tag_track import TrackError, check_input, window_loudness_lufs, window_low_db
 
 
@@ -28,3 +30,43 @@ def test_unsupported_extension_raises(tmp_path: Path) -> None:
 def test_missing_file_raises(tmp_path: Path) -> None:
     with pytest.raises(TrackError):
         check_input(tmp_path / "none.wav")
+
+
+def test_analyse_track_returns_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    track = tmp_path / "x.wav"
+    track.write_bytes(b"RIFF")
+    astra: dict[str, Any] = {"bpm_factor": 1, "genres": [{"tag": "t", "intensity": 3}]}
+
+    def measure(_track: Path) -> tuple[dict[str, Any], list[tuple[str, float]], float]:
+        return {"bpm": 100.0, "duration": 200.0}, [("loudest section", 10.04)], 40.0
+
+    def prepare(*_args: object) -> Path:
+        return track
+
+    def data_url(_audio: Path) -> str:
+        return "data:"
+
+    def ask(_content: object) -> tuple[dict[str, Any], dict[str, int]]:
+        return astra, {"input_tokens": 1, "output_tokens": 2}
+
+    monkeypatch.setattr(tag_track, "measure_track", measure)
+    monkeypatch.setattr(tag_track, "prepare_audio", prepare)
+    monkeypatch.setattr(tag_track, "to_data_url", data_url)
+    monkeypatch.setattr(tag_track, "ask_astra", ask)
+    record = tag_track.analyse_track(track)
+    assert list(record) == [
+        "analysed_at",
+        "model",
+        "prompt_hash",
+        "usage",
+        "measures",
+        "excerpts",
+        "astra",
+    ]
+    assert record["excerpts"] == [
+        {"role": "loudest section", "start": 10.0, "end": 50.0}
+    ]
+    assert record["astra"] is astra
+    assert tag_track.analyse_track(track, full=True)["excerpts"] == []
