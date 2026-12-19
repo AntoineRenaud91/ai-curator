@@ -83,7 +83,8 @@ genre; the model may only halve or double it (`bpm_factor`).
 
 ### Weighted tags
 
-`genres`, `atmosphere`, `movement` and `elements` are lists of
+`movement` rates every known term from 0 (absent) to 5; a 0 is left out of
+`library.db`. `genres`, `atmosphere`, `movement` and `elements` are lists of
 `{"tag": "...", "intensity": 1-5}`, at most 6 per category, in English and
 lower-case. Intensity scale:
 
@@ -141,7 +142,8 @@ give the same content. Tables:
 - `tracks`: every rekordbox track of the library folder, analysed or not;
 - `analyses`: every line of `analyses.jsonl` (`id` is the line number), with
   the measures, `bpm` (measured BPM times `bpm_factor`), `bpm_measured`,
-  `energy_10` (twice the `energy` of a record on the 1–5 scale),
+  `energy_10` (twice the `energy` of a record on the 1–5 scale), `energy`
+  (level 1 to 5: notes 1–3, 4–5, 6, 7, 8–10),
   `description` and tokens. `latest` is 1 for the most recent
   analysis of each track, whatever its prompt;
 - `tags`: the terms, `validated` (from `vocabulary.json`) or `candidate`;

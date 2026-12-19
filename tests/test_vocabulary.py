@@ -168,3 +168,11 @@ def test_proposed_terms_are_the_unknown_words() -> None:
     assert proposed["genres"] == ["metal"]
     assert proposed["elements"] == ["oud", "flute"]
     assert "- oud\n- flute\n" in prompt_section(vocabulary, proposed)
+
+
+def test_intensity_zero_is_left_out() -> None:
+    tags: list[dict[str, Any]] = [
+        {"tag": "swung", "intensity": 0},
+        {"tag": "rolling", "intensity": 3},
+    ]
+    assert resolve_tags(tags, None) == {"rolling": (3, "rolling")}

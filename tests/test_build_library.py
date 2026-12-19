@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from build_library import build_database
+from build_library import build_database, energy_level
 from library import Track
 from vocabulary import load_vocabulary
 
@@ -183,3 +183,8 @@ def test_existing_db_is_replaced(tmp_path: Path) -> None:
     build_database(db, [track("a")], [], {})
     assert query(db, "SELECT path FROM tracks") == [("a",)]
     assert not (tmp_path / "library.db.tmp").exists()
+
+
+def test_energy_level_follows_the_bounds() -> None:
+    levels = [energy_level(note) for note in range(1, 11)]
+    assert levels == [1, 1, 1, 2, 2, 3, 4, 5, 5, 5]

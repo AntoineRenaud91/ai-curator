@@ -75,12 +75,15 @@ def resolve_tags(
     """Return term name -> (intensity, raw word), in order of first appearance.
 
     Words the vocabulary does not know stand for themselves; of two tags of the
-    same term, the more intense one is kept, the first on a tie.
+    same term, the more intense one is kept, the first on a tie. A tag of
+    intensity 0 says the trait is absent and is left out.
     """
     resolved: dict[str, tuple[int, str]] = {}
     for tag in tags:
         raw = normalise(tag["tag"])
         intensity: int = tag["intensity"]
+        if intensity == 0:
+            continue
         if rules is None:
             name = raw
         elif raw in rules.dropped:
