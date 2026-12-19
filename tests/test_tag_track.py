@@ -48,7 +48,9 @@ def test_analyse_track_returns_the_record(
     def data_url(_audio: Path) -> str:
         return "data:"
 
-    def ask(_content: object) -> tuple[dict[str, Any], dict[str, int]]:
+    def ask(
+        _content: object, _proposed: object
+    ) -> tuple[dict[str, Any], dict[str, int]]:
         return astra, {"input_tokens": 1, "output_tokens": 2}
 
     monkeypatch.setattr(tag_track, "measure_track", measure)

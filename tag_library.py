@@ -1,6 +1,6 @@
 """Analyse random tracks of the DJ library and append the results to analyses.jsonl.
 
-Usage: uv run tag_library.py [--count N] [--repeat N] [--jobs J]
+Usage: uv run tag_library.py [--count N] [--repeat N] [--outdated N] [--jobs J]
        [--library DIR] [--rekordbox-db FILE]
 """
 
@@ -18,6 +18,7 @@ from concurrent.futures import (
     as_completed,
 )
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -36,6 +37,7 @@ from library import (
     resolve_library,
 )
 from tag_track import analyse_track, setup_logging
+from vocabulary import load_vocabulary, proposed_terms
 
 JSONL_NAME = "analyses.jsonl"
 log = logging.getLogger("tag_library")
@@ -176,10 +178,10 @@ def main(argv: list[str] | None = None) -> None:
     try:
         library = resolve_library(args.library)
         jsonl = library / JSONL_NAME
-        partial = ends_with_partial_line(jsonl)
-        if partial is not None:
+        incomplete = ends_with_partial_line(jsonl)
+        if incomplete is not None:
             raise LibraryError(
-                f"{jsonl} line {partial} is incomplete;"
+                f"{jsonl} line {incomplete} is incomplete;"
                 " remove it before running a batch"
             )
         tracks = read_rekordbox(args.rekordbox_db, library)
@@ -198,12 +200,21 @@ def main(argv: list[str] | None = None) -> None:
         random.Random(),
     )
     summary = Summary(skipped=selection.skipped)
+    vocabulary = load_vocabulary(json.loads((HERE / "vocabulary.json").read_text()))
+    proposed = proposed_terms(
+        vocabulary,
+        [
+            a["astra"]
+            for _, a in analyses
+            if a.get("model") == current_model()
+            and a.get("prompt_hash") == prompt_hash()
+        ],
+    )
+    analyse = partial(analyse_track, proposed=proposed)
     setup_batch_logging()
     executor = ProcessPoolExecutor(max_workers=args.jobs, initializer=setup_logging)
     try:
-        run_batch(
-            selection.to_analyse, library, jsonl, analyse_track, executor, summary
-        )
+        run_batch(selection.to_analyse, library, jsonl, analyse, executor, summary)
     except KeyboardInterrupt:
         executor.shutdown(wait=False, cancel_futures=True)
         print(format_summary(summary))

@@ -182,6 +182,17 @@
         ]
       },
       {
+        "name": "metal",
+        "aliases": [
+          "djent",
+          "funk metal",
+          "instrumental metal",
+          "math metal",
+          "progressive metal",
+          "folk metal"
+        ]
+      },
+      {
         "name": "psychill",
         "aliases": [
           "psydub",
@@ -192,12 +203,7 @@
     "dropped": [
       "classical crossover",
       "comedy skit",
-      "djent",
       "eurodance",
-      "funk metal",
-      "instrumental metal",
-      "math metal",
-      "progressive metal",
       "psychedelic rock",
       "son cubano",
       "soul",
@@ -530,7 +536,6 @@
       {
         "name": "hand percussion",
         "aliases": [
-          "bongos",
           "congas",
           "ethnic percussion",
           "hand drums",
@@ -570,7 +575,6 @@
           "atmospheric drones",
           "atmospheric pads",
           "atmospheric synth pads",
-          "choir-like textures",
           "synth drone",
           "synth pads"
         ]
@@ -583,7 +587,6 @@
           "melodic synth stabs",
           "percussive synth stabs",
           "resonant synth stabs",
-          "sweeping synth chords",
           "synth chord stabs",
           "synth chords"
         ]
@@ -606,8 +609,6 @@
         "aliases": [
           "bubbling synth",
           "buzzy synth lead",
-          "flute-like lead",
-          "flute-like synth",
           "melodic synth",
           "percussive synths",
           "pitch-bending lead",
@@ -617,8 +618,7 @@
           "resonant synth",
           "saw synth lead",
           "squeaky synth",
-          "synth textures",
-          "twangy synth"
+          "synth textures"
         ]
       },
       {
@@ -652,7 +652,6 @@
         "name": "sound effects",
         "aliases": [
           "bird calls",
-          "bird sounds",
           "bubbling synth effects",
           "bubbly synth effects",
           "delay effects",
@@ -671,7 +670,6 @@
           "psychedelic synth effects",
           "rising effects",
           "room noise",
-          "siren effects",
           "sweeping effects",
           "synth effects",
           "synth sweeps",
@@ -705,7 +703,6 @@
           "vocal echoes",
           "vocal samples",
           "vocal snippets",
-          "vocal stutters",
           "vocal whoops",
           "whispered vocal sample"
         ]
@@ -716,7 +713,6 @@
           "female spoken vocals",
           "female spoken word",
           "french female spoken word",
-          "french speech",
           "male dialogue",
           "male rap sample",
           "male rap samples",
@@ -724,8 +720,6 @@
           "male spoken vocal",
           "male spoken vocals",
           "male spoken word",
-          "phone playback",
-          "rap sample",
           "spanish male spoken word",
           "spanish speech sample",
           "spanish spoken word",
@@ -738,10 +732,8 @@
       {
         "name": "male vocals",
         "aliases": [
-          "backing vocals",
           "chant",
           "ethnic male vocals",
-          "humming",
           "male soul vocals",
           "male spanish vocals",
           "vocal harmonies"
@@ -769,7 +761,6 @@
           "electric guitar licks",
           "electric guitar riff",
           "funk guitar",
-          "palm-muted riffs",
           "plucked acoustic guitar",
           "plucked guitar",
           "twangy electric guitar"
@@ -789,18 +780,21 @@
       {
         "name": "strings",
         "aliases": [
-          "bowed strings",
-          "clean plucked strings",
           "disco strings",
           "orchestral strings",
-          "oud-like plucked strings",
-          "plucked acoustic strings",
-          "plucked strings",
-          "staccato strings",
           "string pads",
           "string-like melodies",
           "string-like synths",
-          "synth strings",
+          "synth strings"
+        ]
+      },
+      {
+        "name": "plucked strings",
+        "aliases": [
+          "clean plucked strings",
+          "oud",
+          "oud-like plucked strings",
+          "plucked acoustic strings",
           "twangy plucked strings"
         ]
       },
@@ -813,7 +807,6 @@
           "brassy synth lead",
           "brassy synth stabs",
           "horn riff",
-          "horn section",
           "muted trumpet",
           "saxophone",
           "saxophone riff",
@@ -821,70 +814,17 @@
         ]
       },
       {
+        "name": "flute",
+        "aliases": [
+          "flute-like lead",
+          "flute-like synth"
+        ]
+      },
+      {
         "name": "live instruments",
         "definition": "How much the track relies on played acoustic or electric instruments rather than programmed sounds."
       }
     ],
-    "dropped": [
-      "bass guitar",
-      "bouncy synth bass",
-      "clap",
-      "claps",
-      "clicky percussion",
-      "crisp clap",
-      "crisp claps",
-      "crisp hi-hats",
-      "crunchy snare",
-      "deep bass",
-      "deep bassline",
-      "distorted synth bass",
-      "double bass drums",
-      "double kick",
-      "drum breaks",
-      "drum fills",
-      "dry claps",
-      "electric bass",
-      "electronic percussion",
-      "electronic toms",
-      "finger snaps",
-      "funky bassline",
-      "glitchy percussion",
-      "hollow bass synth",
-      "live drums",
-      "modulated bass",
-      "open hi-hats",
-      "percussion",
-      "percussive clicks",
-      "pitched percussion",
-      "plucked bass",
-      "plucky synth bass",
-      "pulsing bassline",
-      "punchy bassline",
-      "punchy kick",
-      "rattling hi-hats",
-      "rolling bass",
-      "rolling bassline",
-      "rolling sub bass",
-      "rolling synth bass",
-      "round bass",
-      "round bassline",
-      "round synth bass",
-      "rounded bassline",
-      "rounded synth bass",
-      "rubbery bass",
-      "rubbery bassline",
-      "rubbery synth bass",
-      "shuffling percussion",
-      "slap bass",
-      "snare",
-      "snare clap",
-      "snare fills",
-      "snare roll",
-      "snare rolls",
-      "sub bass",
-      "synth bass",
-      "warm bassline",
-      "wobbling synth bass"
-    ]
+    "dropped": []
   }
 }

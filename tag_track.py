@@ -314,22 +314,24 @@ def to_data_url(audio: Path) -> str:
     return f"data:{SENT_AS_IS[audio.suffix.lower()]};base64,{encoded}"
 
 
-def instructions() -> str:
-    """prompt.md followed by the known terms of vocabulary.json."""
+def instructions(proposed: dict[str, list[str]]) -> str:
+    """prompt.md followed by the known terms: those of vocabulary.json, then
+    the ones Astra proposed in earlier analyses."""
     vocabulary = load_vocabulary(json.loads((HERE / "vocabulary.json").read_text()))
     prompt = (HERE / "prompt.md").read_text(encoding="utf-8")
-    return f"{prompt}\n{prompt_section(vocabulary)}"
+    return f"{prompt}\n{prompt_section(vocabulary, proposed)}"
 
 
 def ask_astra(
     content: list[ResponseUserInputContentParam],
+    proposed: dict[str, list[str]],
 ) -> tuple[dict[str, Any], dict[str, int]]:
     """Send the audio to Astra; return its JSON unchanged and the token usage."""
     client = openai.OpenAI(max_retries=0)
     try:
         response = client.responses.create(
             model=current_model(),
-            instructions=instructions(),
+            instructions=instructions(proposed),
             input=[
                 {
                     "role": "user",
@@ -374,8 +376,12 @@ def analyse_track(
     full: bool = False,
     clip: float | None = None,
     start: float | None = None,
+    proposed: dict[str, list[str]] | None = None,
 ) -> dict[str, Any]:
-    """Analyse one track: local measures, then Astra. Raises TrackError."""
+    """Analyse one track: local measures, then Astra. Raises TrackError.
+
+    `proposed` lists, by category, the terms to send besides vocabulary.json.
+    """
     check_input(track)
     with step(track, "total"):
         with step(track, "measure"):
@@ -414,7 +420,7 @@ def analyse_track(
                         {"type": "input_audio", "audio_url": to_data_url(audio)}
                     )
         with step(track, "astra"):
-            astra, usage = ask_astra(content)
+            astra, usage = ask_astra(content, proposed or {})
     return {
         "analysed_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "model": current_model(),

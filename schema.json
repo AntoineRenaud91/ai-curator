@@ -98,11 +98,11 @@
         "additionalProperties": false
       }
     },
-    "energy": {
+    "energy_10": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 5,
-      "description": "Energy from the kick and bass, independent of BPM: 1 no beat, 5 hits hard"
+      "maximum": 10,
+      "description": "Weight of the kick and bass in the mix, independent of BPM: 1 no beat, 10 hits as hard as it gets"
     },
     "description": {
       "type": "string",
@@ -115,7 +115,7 @@
     "atmosphere",
     "movement",
     "elements",
-    "energy",
+    "energy_10",
     "description"
   ],
   "additionalProperties": false

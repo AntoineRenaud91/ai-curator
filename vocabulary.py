@@ -92,16 +92,35 @@ def resolve_tags(
     return resolved
 
 
-def prompt_section(vocabulary: dict[str, CategoryRules]) -> str:
-    """The known terms of each category, as the last section of the prompt."""
+def proposed_terms(
+    vocabulary: dict[str, CategoryRules], astra_outputs: list[dict[str, Any]]
+) -> dict[str, list[str]]:
+    """The words of these Astra outputs that vocabulary.json does not know, by
+    category, in order of first appearance."""
+    proposed: dict[str, list[str]] = {}
+    for astra in astra_outputs:
+        for category in CATEGORIES:
+            resolved = resolve_tags(astra[category], vocabulary.get(category))
+            rules = vocabulary.get(category)
+            known = {term.name for term in rules.terms} if rules else set[str]()
+            words = proposed.setdefault(category, [])
+            words += [name for name in resolved if name not in known | set(words)]
+    return proposed
+
+
+def prompt_section(
+    vocabulary: dict[str, CategoryRules], proposed: dict[str, list[str]]
+) -> str:
+    """The known terms of each category, as the last section of the prompt:
+    those of vocabulary.json, then the proposed ones."""
     lines = ["## Known terms"]
     for category in CATEGORIES:
         terms = vocabulary[category].terms if category in vocabulary else []
-        if not terms:
-            continue
-        lines += ["", f"### `{category}`", ""]
-        lines += [
+        names = [
             f"- {term.name}: {term.definition}" if term.definition else f"- {term.name}"
             for term in terms
         ]
+        names += [f"- {word}" for word in proposed.get(category, [])]
+        if names:
+            lines += ["", f"### `{category}`", "", *names]
     return "\n".join(lines) + "\n"

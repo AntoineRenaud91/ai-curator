@@ -42,7 +42,7 @@ CREATE TABLE analyses (
   latest INTEGER NOT NULL,
   bpm REAL, bpm_measured REAL, key TEXT, camelot TEXT,
   loudness_lufs REAL, loudness_peak_lufs REAL, loudness_break_lufs REAL,
-  low_peak_db REAL, energy INTEGER NOT NULL, description TEXT,
+  low_peak_db REAL, energy_10 INTEGER NOT NULL, description TEXT,
   input_tokens INTEGER, output_tokens INTEGER);
 CREATE TABLE tags (
   id INTEGER PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL,
@@ -137,7 +137,7 @@ def write_database(
                 measures["loudness_peak_lufs"],
                 measures.get("loudness_break_lufs"),
                 measures.get("low_peak_db"),
-                astra["energy"],
+                astra["energy_10"] if "energy_10" in astra else 2 * astra["energy"],
                 astra["description"],
                 usage["input_tokens"],
                 usage["output_tokens"],

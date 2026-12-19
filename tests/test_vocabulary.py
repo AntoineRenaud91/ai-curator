@@ -7,6 +7,7 @@ from vocabulary import (
     load_vocabulary,
     normalise,
     prompt_section,
+    proposed_terms,
     resolve_tags,
 )
 
@@ -130,7 +131,40 @@ def test_prompt_section_lists_terms_by_category() -> None:
             "elements": {"dropped": ["claps"]},
         }
     )
-    assert prompt_section(vocabulary) == (
+    assert prompt_section(vocabulary, {}) == (
         "## Known terms\n\n### `genres`\n\n- deep house\n\n"
         "### `movement`\n\n- swung: Delayed off-beats.\n- rolling\n"
     )
+
+
+def test_proposed_terms_are_the_unknown_words() -> None:
+    vocabulary = load_vocabulary(
+        {
+            "elements": {
+                "terms": [{"name": "brass", "aliases": ["sax"]}],
+                "dropped": ["claps"],
+            }
+        }
+    )
+    outputs: list[dict[str, Any]] = [
+        {
+            "genres": [{"tag": "Metal", "intensity": 5}],
+            "atmosphere": [],
+            "movement": [],
+            "elements": [
+                {"tag": "sax", "intensity": 4},
+                {"tag": "claps", "intensity": 2},
+                {"tag": "oud", "intensity": 5},
+            ],
+        },
+        {
+            "genres": [{"tag": "metal", "intensity": 3}],
+            "atmosphere": [],
+            "movement": [],
+            "elements": [{"tag": "flute", "intensity": 4}],
+        },
+    ]
+    proposed = proposed_terms(vocabulary, outputs)
+    assert proposed["genres"] == ["metal"]
+    assert proposed["elements"] == ["oud", "flute"]
+    assert "- oud\n- flute\n" in prompt_section(vocabulary, proposed)

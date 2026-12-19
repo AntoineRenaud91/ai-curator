@@ -2,7 +2,7 @@
 
 Sends music tracks to the OpenAI GPT-6.3 Astra audio model and produces
 Rekordbox-style tag analyses for DJ curation: weighted tags (genres,
-atmosphere, movement, elements), energy 1–5 and a description. A batch script
+atmosphere, movement, elements), energy 1–10 and a description. A batch script
 analyses tracks of the library into `analyses.jsonl`, and a second one rebuilds
 a queryable SQLite database from them.
 
@@ -49,7 +49,9 @@ The analysis record is printed on stdout; nothing is written to disk.
   track at 20 minutes. Cost: about 1,200 input tokens per minute of audio.
 
 The prompt sent to the model is `prompt.md` followed by the names and
-definitions of the terms of `vocabulary.json`; the output format is
+definitions of the terms of `vocabulary.json`, then, in a batch, by the
+words Astra proposed in the analyses already made with this model and prompt
+that `vocabulary.json` neither names nor drops; the output format is
 `schema.json`. A change of `vocabulary.json` leaves `prompt_hash` as it is, so
 the terms can grow without making the analyses outdated.
 
@@ -63,7 +65,7 @@ the terms can grow without making the analyses outdated.
 | `usage` | `input_tokens` and `output_tokens` reported by the API. |
 | `measures` | Local, deterministic measures (below). |
 | `excerpts` | `role`, `start`, `end` in seconds of the excerpts sent; empty with `--full` and `--clip`. |
-| `astra` | Astra's answer, unchanged: `bpm_factor`, `genres`, `atmosphere`, `movement`, `elements`, `energy`, `description`. |
+| `astra` | Astra's answer, unchanged: `bpm_factor`, `genres`, `atmosphere`, `movement`, `elements`, `energy_10`, `description`. |
 
 Measures, made by essentia on the whole track (the same file always gives the
 same values):
@@ -94,7 +96,7 @@ lower-case. Intensity scale:
 | 5 | Dominant, the first thing you would mention |
 
 For a genre, the intensity says how much the track belongs to that genre.
-`energy` is an integer from 1 (no beat, ambient) to 5 (it hits hard), judged
+`energy_10` is an integer from 1 (no beat, ambient) to 10 (as hard as it gets), judged
 mostly on the bass.
 
 ## Analyse the library in batches
@@ -139,7 +141,8 @@ give the same content. Tables:
 - `tracks`: every rekordbox track of the library folder, analysed or not;
 - `analyses`: every line of `analyses.jsonl` (`id` is the line number), with
   the measures, `bpm` (measured BPM times `bpm_factor`), `bpm_measured`,
-  `energy`, `description` and tokens. `latest` is 1 for the most recent
+  `energy_10` (twice the `energy` of a record on the 1–5 scale),
+  `description` and tokens. `latest` is 1 for the most recent
   analysis of each track, whatever its prompt;
 - `tags`: the terms, `validated` (from `vocabulary.json`) or `candidate`;
 - `analysis_tags`: tag, `intensity` and `raw` word of each analysis;
