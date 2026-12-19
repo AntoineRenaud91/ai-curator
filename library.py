@@ -153,7 +153,7 @@ def read_analyses(jsonl: Path) -> list[tuple[int, dict[str, Any]]]:
     """Return (1-based line number, object); an invalid last line is ignored."""
     if not jsonl.is_file():
         return []
-    lines = jsonl.read_text(encoding="utf-8").splitlines()
+    lines = jsonl.read_text(encoding="utf-8").split("\n")
     last = max((n for n, text in enumerate(lines, 1) if text.strip()), default=0)
     found: list[tuple[int, dict[str, Any]]] = []
     for number, text in enumerate(lines, 1):
@@ -174,7 +174,9 @@ def ends_with_partial_line(jsonl: Path) -> int | None:
     if not jsonl.is_file():
         return None
     raw = jsonl.read_bytes()
-    lines = raw.decode("utf-8").splitlines()
+    lines = raw.decode("utf-8").split("\n")
+    if raw.endswith(b"\n"):
+        lines.pop()
     if not lines or not lines[-1].strip():
         return None
     if not raw.endswith(b"\n"):

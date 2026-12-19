@@ -90,3 +90,17 @@ def test_optional_fields_default() -> None:
     rules = load_vocabulary({"genres": {"terms": [{"name": "Techno"}]}})["genres"]
     assert [(t.name, t.definition) for t in rules.terms] == [("techno", None)]
     assert rules.dropped == set()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"elements": {"terms": [{"name": "x", "alias": ["y"]}]}},
+        {"elements": {"droped": ["z"]}},
+        {"elements": {"terms": [{"name": "x", "aliases": "deep house"}]}},
+        {"elements": {"dropped": "z"}},
+    ],
+)
+def test_misspelt_or_misshapen_key_stops(bad: dict[str, Any]) -> None:
+    with pytest.raises(VocabularyError):
+        load_vocabulary(bad)

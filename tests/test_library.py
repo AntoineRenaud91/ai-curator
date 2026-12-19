@@ -78,3 +78,10 @@ def test_tracks_from_rows(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     ]
     err = capsys.readouterr().err
     assert "/elsewhere/x.mp3" in err and "aiff/A - B.aiff" in err
+
+
+def test_line_separator_inside_a_record_is_not_a_line_break(tmp_path: Path) -> None:
+    f = tmp_path / "analyses.jsonl"
+    f.write_text('{"d": "x\u2028y"}\n{"d": "z\u2029"}\n', encoding="utf-8")
+    assert read_analyses(f) == [(1, {"d": "x\u2028y"}), (2, {"d": "z\u2029"})]
+    assert ends_with_partial_line(f) is None

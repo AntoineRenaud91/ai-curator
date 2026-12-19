@@ -28,9 +28,26 @@ def normalise(word: str) -> str:
     return re.sub(r"\s+", " ", word.strip().lower())
 
 
+def _check_keys(where: str, data: dict[str, Any], allowed: set[str]) -> None:
+    for key in data:
+        if key not in allowed:
+            raise VocabularyError(f"unknown key {key!r} in {where} of vocabulary.json")
+
+
+def _check_list(where: str, value: object) -> None:
+    if not isinstance(value, list):
+        raise VocabularyError(f"{where} of vocabulary.json must be a list")
+
+
 def _load_category(category: str, data: dict[str, Any]) -> CategoryRules:
     rules = CategoryRules()
+    where = f"category {category!r}"
+    _check_keys(where, data, {"terms", "dropped"})
+    _check_list(f"terms of {where}", data.get("terms", []))
+    _check_list(f"dropped of {where}", data.get("dropped", []))
     for entry in data.get("terms", []):
+        _check_keys(f"a term of {where}", entry, {"name", "definition", "aliases"})
+        _check_list(f"aliases of a term of {where}", entry.get("aliases", []))
         name = normalise(entry["name"])
         duplicate = any(term.name == name for term in rules.terms)
         rules.terms.append(Term(name, entry.get("definition")))
