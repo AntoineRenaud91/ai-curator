@@ -1,32 +1,38 @@
 # astra-tagger
 
-Sends one music track to the OpenAI GPT-6.3 Astra audio model and prints a
-Rekordbox-style tag analysis for DJ curation (genres, atmosphere,
-movement, elements, energy 1–5, description).
+Sends music tracks to the OpenAI GPT-6.3 Astra audio model and produces
+Rekordbox-style tag analyses for DJ curation: weighted tags (genres,
+atmosphere, movement, elements), energy 1–5 and a description. A batch script
+analyses tracks of the library into `analyses.jsonl`, and a second one rebuilds
+a queryable SQLite database from them.
 
 ## Install
 
 ```bash
 brew install ffmpeg   # needed for .flac, .aif, .aiff and oversized tracks
 uv sync               # Python 3.14: essentia only ships wheels for it
-cp .env.example .env  # then set OPENAI_API_KEY
+cp .env.example .env  # then set OPENAI_API_KEY and ASTRA_LIBRARY
 ```
 
-## Usage
+`ASTRA_LIBRARY` is the folder of the DJ library: `analyses.jsonl` and
+`library.db` live there, and the paths of the tracks are relative to it.
+`--library` overrides it. The scripts load `.env` from their own folder; a
+variable already set in the shell takes precedence.
+
+## Analyse one track
 
 ```bash
 uv run tag_track.py <audio_file> [--full | --clip N [--start S]]
 ```
 
-- The script loads `.env` from its own folder; a variable already set in the
-  shell takes precedence.
+The analysis record is printed on stdout; nothing is written to disk.
+
 - By default the script sends a few excerpts of 16 bars each, picked
   deterministically from the whole track by short-term loudness and energy
   below 150 Hz: the loudest section, the quietest section between 20 % and
   80 % of the track (usually the breakdown) and, from 5 minutes, a typical
   section. Excerpts stay clear of the intro and outro, never overlap and start
-  on a beat. Each one is sent with its role and position; their times are
-  listed under `excerpts` in the JSON output.
+  on a beat. Each one is sent with its role and position.
 - `--full` sends the whole track instead.
 - `--clip N` sends only N seconds of the track, converted to mp3. The excerpt
   is taken from the middle of the track (a DJ intro is often drums only);
@@ -35,20 +41,160 @@ uv run tag_track.py <audio_file> [--full | --clip N [--start S]]
   when they fit the 50 MiB limit below; `.flac`, `.aif`, `.aiff`, and any
   file over that limit (a full-length WAV, for instance), are converted to mp3
   192 kbps in a temporary directory first. The original file is never modified.
-- Before calling the model, the script measures the BPM, key and integrated
-  loudness of the whole track locally with essentia (deterministic: the same
-  file always gives the same values). The BPM is sent to the model with the
-  audio to help it place the genre; the model may only halve or double it
-  (`bpm_factor`). `bpm`, `bpm_measured`, `key`, `camelot` (Camelot wheel,
-  e.g. `4A`), `loudness_lufs` (integrated loudness) and `loudness_peak_lufs`
-  (loudness of the loudest 8 bars) are added at the top of the JSON output.
-- The duration of each step (measure, prepare audio, encode, astra, total) is printed on stderr and appended to `logs/tag_track.log`.
-- The analysis is printed on stdout and written to `out/<file name without extension>.json`
-  (an existing file is overwritten).
+- The duration of each step (measure, prepare audio, encode, astra, total) is
+  printed on stderr and appended to `logs/tag_track.log`.
 - `ASTRA_MODEL` selects the model (default `gpt-6.3-astra`; `gpt-6-astra`
   also exists).
 - The file sent must fit in 50 MiB once base64-encoded; the API also caps a
-  track at 20 minutes.
-  Cost: about 1,200 input tokens per minute of audio.
+  track at 20 minutes. Cost: about 1,200 input tokens per minute of audio.
 
 The prompt sent to the model is `prompt.md`; the output format is `schema.json`.
+
+### Record
+
+| Key | Content |
+|---|---|
+| `analysed_at` | Local time with UTC offset. |
+| `model` | Model used. |
+| `prompt_hash` | First 12 hex characters of the SHA-256 of `prompt.md` followed by `schema.json`. |
+| `usage` | `input_tokens` and `output_tokens` reported by the API. |
+| `measures` | Local, deterministic measures (below). |
+| `excerpts` | `role`, `start`, `end` in seconds of the excerpts sent; empty with `--full` and `--clip`. |
+| `astra` | Astra's answer, unchanged: `bpm_factor`, `genres`, `atmosphere`, `movement`, `elements`, `energy`, `description`. |
+
+Measures, made by essentia on the whole track (the same file always gives the
+same values):
+
+- `bpm` and `key`, `camelot` (Camelot wheel, e.g. `4A`);
+- `loudness_lufs`: integrated loudness;
+- `loudness_peak_lufs`: loudness of the loudest 8 bars;
+- `loudness_break_lufs`: loudness of the quietest-section excerpt, `null`
+  without that excerpt;
+- `low_peak_db`: power below 150 Hz over the loudest-section excerpt, in dB;
+- `duration`: seconds.
+
+The measured BPM is sent to the model with the audio to help it place the
+genre; the model may only halve or double it (`bpm_factor`).
+
+### Weighted tags
+
+`genres`, `atmosphere`, `movement` and `elements` are lists of
+`{"tag": "...", "intensity": 1-5}`, at most 6 per category, in English and
+lower-case. Intensity scale:
+
+| Intensity | Meaning |
+|---|---|
+| 1 | A trace, barely noticeable |
+| 2 | Present but secondary |
+| 3 | Clearly present |
+| 4 | A trait that defines the track |
+| 5 | Dominant, the first thing you would mention |
+
+For a genre, the intensity says how much the track belongs to that genre.
+`energy` is an integer from 1 (no beat, ambient) to 5 (it hits hard), judged
+mostly on the bass.
+
+## Analyse the library in batches
+
+```bash
+uv run tag_library.py [--count N] [--repeat N] [--jobs J] [--library DIR] [--rekordbox-db FILE]
+```
+
+The tracks come from the rekordbox database (read-only; default
+`~/Library/Pioneer/rekordbox/master.db`, `--rekordbox-db` to change it).
+
+- A track is "analysed" when `analyses.jsonl` has a line with the current
+  `model` and `prompt_hash`.
+- `--count N` draws N random tracks among those not analysed; `--repeat N`
+  draws N among those already analysed and analyses them once more. At least
+  one of the two is required; they add up.
+- `--jobs J` runs J analyses in parallel (default 4).
+- A track whose audio file is missing, or longer than 20 minutes, is skipped.
+  A failed analysis (OpenAI error, refusal, unreadable file) is logged to
+  `logs/tag_library.log` and the batch goes on.
+- The summary lists the number of analysed tracks, then the skipped and failed
+  ones with the reason.
+- `Ctrl+C` keeps the lines already written and prints the summary.
+
+`analyses.jsonl` is append-only: one JSON object per line, UTF-8, the record
+above preceded by `path` (relative to the library folder). Only the batch
+process writes it, one line at the end of each successful analysis. If a crash
+leaves a partial last line, the next batch stops and names the line to remove;
+readers ignore an invalid last line.
+
+## Rebuild the database
+
+```bash
+uv run build_library.py [--library DIR] [--rekordbox-db FILE]
+```
+
+`library.db` is rebuilt entirely from rekordbox, `analyses.jsonl` and
+`vocabulary.json`, in a temporary file that then replaces it; the same inputs
+give the same content. Tables:
+
+- `tracks`: every rekordbox track of the library folder, analysed or not;
+- `analyses`: every line of `analyses.jsonl` (`id` is the line number), with
+  the measures, `bpm` (measured BPM times `bpm_factor`), `bpm_measured`,
+  `energy`, `description` and tokens. `latest` is 1 for the most recent
+  analysis of each track, whatever its prompt;
+- `tags`: the terms, `validated` (from `vocabulary.json`) or `candidate`;
+- `analysis_tags`: tag, `intensity` and `raw` word of each analysis;
+- `track_tags`: view of `path, category, tag, intensity` over the latest
+  analyses.
+
+Example: organic tracks (intensity at least 4), not very ethnic (at most 2),
+between 100 and 110 BPM:
+
+```sql
+SELECT t.path
+FROM tracks t
+JOIN analyses a ON a.path = t.path AND a.latest = 1
+JOIN track_tags o ON o.path = t.path AND o.tag = 'organic' AND o.intensity >= 4
+LEFT JOIN track_tags e ON e.path = t.path AND e.tag = 'ethnic'
+WHERE a.bpm BETWEEN 100 AND 110
+  AND COALESCE(e.intensity, 0) <= 2;
+```
+
+### Vocabulary
+
+`vocabulary.json` (tracked by git, `{}` when empty) groups the free tags of
+Astra into terms:
+
+```json
+{
+  "elements": {
+    "terms": [
+      {"name": "vocal samples",
+       "definition": "Short sampled or chopped voice fragments",
+       "aliases": ["vocal sample", "vocal chops", "chopped vocals"]}
+    ],
+    "dropped": ["hi-hats"]
+  }
+}
+```
+
+Top-level keys are `genres`, `atmosphere`, `movement`, `elements`; a missing
+category has no rule, and any other key stops the rebuild. `definition`,
+`aliases` and `dropped` are optional. Rules, applied to each tag of each
+analysis in its category:
+
+1. The word is normalised: lower-case, trimmed, runs of spaces reduced to one.
+   `raw` keeps the normalised word.
+2. A word that is the `name` or an alias of a term maps to that term.
+3. A word in `dropped` is left out of the database.
+4. Any other word becomes a term of its own, `candidate`, without definition.
+5. Two tags of one analysis that map to the same term keep the more intense
+   one (the first on a tie).
+6. A word under two terms, or under a term and in `dropped`, stops the
+   rebuild, naming the word and the category.
+
+Every term of `vocabulary.json` is inserted with status `validated`, even
+without tracks.
+
+## Tests
+
+```bash
+uv run pytest
+```
+
+The tests call neither the OpenAI API nor a rekordbox database.
