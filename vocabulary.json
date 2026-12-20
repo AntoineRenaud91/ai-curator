@@ -415,13 +415,6 @@
         ]
       },
       {
-        "name": "straight",
-        "definition": "Rigid, on-the-grid rhythm without swing or syncopation.",
-        "aliases": [
-          "steady"
-        ]
-      },
-      {
         "name": "driving",
         "definition": "Insistent rhythm that pushes forward and builds urgency.",
         "aliases": [
@@ -434,16 +427,6 @@
         "aliases": [
           "head nodding",
           "swaying"
-        ]
-      },
-      {
-        "name": "syncopated",
-        "definition": "Accents placed off the expected beats.",
-        "aliases": [
-          "syncopated bass",
-          "syncopated percussion",
-          "syncopated bassline",
-          "stuttering"
         ]
       },
       {
@@ -482,17 +465,6 @@
         ]
       },
       {
-        "name": "offbeat",
-        "definition": "Bass or percussion sitting between the kicks.",
-        "aliases": [
-          "offbeat bass",
-          "offbeat accents",
-          "offbeat percussion",
-          "offbeat hats",
-          "offbeat hi-hats"
-        ]
-      },
-      {
         "name": "dubby",
         "definition": "Rhythm shaped by echo, delay and reverb on the drums and percussion.",
         "aliases": [
@@ -522,7 +494,20 @@
       "loop-driven",
       "looping",
       "loopy",
-      "repetitive"
+      "repetitive",
+      "straight",
+      "steady",
+      "syncopated",
+      "syncopated bass",
+      "syncopated percussion",
+      "syncopated bassline",
+      "stuttering",
+      "offbeat",
+      "offbeat bass",
+      "offbeat accents",
+      "offbeat percussion",
+      "offbeat hats",
+      "offbeat hi-hats"
     ]
   },
   "elements": {

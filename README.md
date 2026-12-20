@@ -103,7 +103,7 @@ mostly on the bass.
 ## Analyse the library in batches
 
 ```bash
-uv run tag_library.py [--count N] [--repeat N] [--outdated N] [--jobs J] [--library DIR] [--rekordbox-db FILE]
+uv run tag_library.py [--count N] [--repeat N] [--outdated N] [--bpm MIN MAX] [--jobs J] [--library DIR] [--rekordbox-db FILE]
 ```
 
 The tracks come from the rekordbox database (read-only; default
@@ -115,6 +115,7 @@ The tracks come from the rekordbox database (read-only; default
   draws N among those already analysed and analyses them once more;
   `--outdated N` draws N among those analysed only with another model or
   prompt. At least one of the three is required; they add up.
+- `--bpm MIN MAX` keeps only the tracks whose rekordbox BPM lies in the range.
 - `--jobs J` runs J analyses in parallel (default 4).
 - A track whose audio file is missing, or longer than 20 minutes, is skipped.
   A failed analysis (OpenAI error, refusal, unreadable file) is logged to

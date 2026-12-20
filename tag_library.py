@@ -1,6 +1,7 @@
 """Analyse random tracks of the DJ library and append the results to analyses.jsonl.
 
-Usage: uv run tag_library.py [--count N] [--repeat N] [--outdated N] [--jobs J]
+Usage: uv run tag_library.py [--count N] [--repeat N] [--outdated N]
+       [--bpm MIN MAX] [--jobs J]
        [--library DIR] [--rekordbox-db FILE]
 """
 
@@ -154,6 +155,13 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--count", type=int, default=0, metavar="N")
     parser.add_argument("--repeat", type=int, default=0, metavar="N")
     parser.add_argument("--outdated", type=int, default=0, metavar="N")
+    parser.add_argument(
+        "--bpm",
+        type=float,
+        nargs=2,
+        metavar=("MIN", "MAX"),
+        help="keep only the tracks whose rekordbox BPM lies in this range",
+    )
     parser.add_argument("--jobs", type=int, default=4, metavar="J")
     parser.add_argument("--library", type=Path, metavar="DIR")
     parser.add_argument("--rekordbox-db", type=Path, default=DEFAULT_REKORDBOX_DB)
@@ -186,6 +194,13 @@ def main(argv: list[str] | None = None) -> None:
             )
         tracks = read_rekordbox(args.rekordbox_db, library)
         analyses = read_analyses(jsonl)
+        if args.bpm:
+            low, high = args.bpm
+            tracks = [
+                track
+                for track in tracks
+                if track.bpm is not None and low <= track.bpm <= high
+            ]
     except LibraryError as error:
         fail(str(error))
     selection = select_tracks(
