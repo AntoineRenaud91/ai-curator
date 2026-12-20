@@ -30,10 +30,24 @@ CATEGORIES = {
     "elements": "Elements",
 }
 ENERGY = "Energy"
+# Played instruments: rekordbox shows them as one tag, library.db keeps each.
+LIVE_INSTRUMENTS = "live instruments"
+PLAYED = {
+    LIVE_INSTRUMENTS,
+    "guitar",
+    "piano",
+    "strings",
+    "plucked strings",
+    "brass",
+    "woodwinds",
+}
 
 
-def display(term: str) -> str:
-    return term.title()
+def display(category: str, term: str) -> tuple[str, str]:
+    """(category, tag) as rekordbox shows a term of library.db."""
+    if category == "elements" and term in PLAYED:
+        term = LIVE_INSTRUMENTS
+    return CATEGORIES[category], term.title()
 
 
 def wanted_tags(
@@ -41,7 +55,7 @@ def wanted_tags(
 ) -> dict[str, list[tuple[str, str]]]:
     """rekordbox track ID -> (category, tag) to set, for every track whose
     latest analysis is in library.db: its energy level, then its tags of at
-    least `min_intensity`."""
+    least `min_intensity`. The played instruments become one tag."""
     wanted: dict[str, list[tuple[str, str]]] = {}
     for rekordbox_id, energy in conn.execute(
         "SELECT t.rekordbox_id, a.energy FROM analyses a"
@@ -54,14 +68,16 @@ def wanted_tags(
         " ORDER BY tt.category, tt.intensity DESC, tt.tag",
         (min_intensity,),
     ):
-        wanted[rekordbox_id].append((CATEGORIES[category], display(tag)))
+        entry = display(category, tag)
+        if entry not in wanted[rekordbox_id]:
+            wanted[rekordbox_id].append(entry)
     return wanted
 
 
 def validated_tags(conn: sqlite3.Connection) -> set[tuple[str, str]]:
     """(category, tag) of every term of the vocabulary, as rekordbox shows it."""
     return {
-        (CATEGORIES[category], display(name))
+        display(category, name)
         for category, name in conn.execute(
             "SELECT category, name FROM tags WHERE status = 'validated'"
         )

@@ -228,6 +228,9 @@ categories, created when missing: `Genre`, `Atmosphere`, `Movement`,
   more are written (default 4, "a trait that defines the track"). The lower
   intensities stay in `library.db`.
 - `Energy` holds `Energy 1` to `Energy 5`, one per track.
+- The played instruments (`guitar`, `piano`, `strings`, `plucked strings`,
+  `brass`, `woodwinds`, `live instruments`) are written as the single tag
+  `Live Instruments`; `library.db` keeps each of them.
 - The tags a track already has in these categories are replaced; its other
   My Tags, genre field, rating and comments are left alone.
 - A tag of the four tag categories that no track uses and that is not a term

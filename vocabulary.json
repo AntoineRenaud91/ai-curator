@@ -627,7 +627,9 @@
           "resonant synth",
           "saw synth lead",
           "squeaky synth",
-          "synth textures"
+          "synth textures",
+          "flute-like lead",
+          "flute-like synth"
         ]
       },
       {
@@ -823,10 +825,12 @@
         ]
       },
       {
-        "name": "flute",
+        "name": "woodwinds",
         "aliases": [
-          "flute-like lead",
-          "flute-like synth"
+          "flute",
+          "clarinet",
+          "harmonica",
+          "didgeridoo"
         ]
       },
       {

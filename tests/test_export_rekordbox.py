@@ -10,6 +10,7 @@ from vocabulary import load_vocabulary
 VOC: dict[str, Any] = {
     "atmosphere": {"terms": [{"name": "organic"}, {"name": "dark"}]},
     "genres": {"terms": [{"name": "deep house"}]},
+    "elements": {"terms": [{"name": "guitar"}, {"name": "brass"}, {"name": "pads"}]},
 }
 
 
@@ -57,6 +58,11 @@ def library(tmp_path: Path) -> sqlite3.Connection:
                     {"tag": "organic", "intensity": 4},
                     {"tag": "dark", "intensity": 2},
                 ],
+                elements=[
+                    {"tag": "guitar", "intensity": 5},
+                    {"tag": "brass", "intensity": 4},
+                    {"tag": "pads", "intensity": 4},
+                ],
             ),
         )
     ]
@@ -71,6 +77,8 @@ def test_wanted_tags_keep_the_intense_tags_of_analysed_tracks(tmp_path: Path) ->
         "11": [
             ("Energy", "Energy 4"),
             ("Atmosphere", "Organic"),
+            ("Elements", "Live Instruments"),
+            ("Elements", "Pads"),
             ("Genre", "Deep House"),
         ]
     }
@@ -82,6 +90,8 @@ def test_validated_tags_are_the_vocabulary_terms(tmp_path: Path) -> None:
         ("Atmosphere", "Organic"),
         ("Atmosphere", "Dark"),
         ("Genre", "Deep House"),
+        ("Elements", "Live Instruments"),
+        ("Elements", "Pads"),
     }
 
 
