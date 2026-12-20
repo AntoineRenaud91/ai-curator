@@ -136,7 +136,10 @@
         ]
       },
       {
-        "name": "breakbeat"
+        "name": "breakbeat",
+        "aliases": [
+          "breakcore"
+        ]
       },
       {
         "name": "indie dance",
@@ -182,32 +185,43 @@
         ]
       },
       {
-        "name": "metal",
-        "aliases": [
-          "djent",
-          "funk metal",
-          "instrumental metal",
-          "math metal",
-          "progressive metal",
-          "folk metal"
-        ]
-      },
-      {
         "name": "psychill",
         "aliases": [
           "psydub",
           "psychedelic downtempo"
         ]
+      },
+      {
+        "name": "other",
+        "definition": "Any genre that is not electronic music: rock, pop, blues, classical, metal, soul, folk.",
+        "aliases": [
+          "metal",
+          "djent",
+          "funk metal",
+          "instrumental metal",
+          "math metal",
+          "progressive metal",
+          "folk metal",
+          "rock",
+          "blues",
+          "pop",
+          "classical",
+          "neoclassical",
+          "psychedelic rock",
+          "son cubano",
+          "soul",
+          "classical crossover"
+        ]
+      },
+      {
+        "name": "ambient"
       }
     ],
     "dropped": [
-      "classical crossover",
       "comedy skit",
       "eurodance",
-      "psychedelic rock",
-      "son cubano",
-      "soul",
-      "spoken word"
+      "spoken word",
+      "midtempo"
     ]
   },
   "atmosphere": {
