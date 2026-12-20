@@ -142,8 +142,10 @@ give the same content. Tables:
 - `tracks`: every rekordbox track of the library folder, analysed or not;
 - `analyses`: every line of `analyses.jsonl` (`id` is the line number), with
   the measures, `bpm` (measured BPM times `bpm_factor`), `bpm_measured`,
-  `energy_10` (twice the `energy` of a record on the 1–5 scale), `energy`
-  (level 1 to 5: notes 1–3, 4–5, 6, 7, 8–10),
+  `energy_10` (twice the `energy` of a record on the 1–5 scale), `energy_score`
+  (the note plus one point per 4 dB of `loudness_peak_lufs` above −8.7 LUFS,
+  minus one per 4 dB below), `energy` (level 1 to 5 of the score, with
+  bounds at 3.5, 5.5, 6.5 and 7.5),
   `description` and tokens. `latest` is 1 for the most recent
   analysis of each track, whatever its prompt;
 - `tags`: the terms, `validated` (from `vocabulary.json`) or `candidate`;

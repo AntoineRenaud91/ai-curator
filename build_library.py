@@ -32,8 +32,12 @@ from vocabulary import (
     resolve_tags,
 )
 
-# Lowest note on 10 of the levels 2, 3, 4 and 5.
-ENERGY_BOUNDS = (4, 6, 7, 8)
+# Lowest energy score of the levels 2, 3, 4 and 5.
+ENERGY_BOUNDS = (3.5, 5.5, 6.5, 7.5)
+# Peak loudness that leaves the note of Astra as it is: the median of the
+# library. Each ENERGY_DB_PER_POINT above or below moves the score by one point.
+ENERGY_REFERENCE_LUFS = -8.7
+ENERGY_DB_PER_POINT = 4.0
 
 SCHEMA = """
 CREATE TABLE tracks (
@@ -46,7 +50,8 @@ CREATE TABLE analyses (
   latest INTEGER NOT NULL,
   bpm REAL, bpm_measured REAL, key TEXT, camelot TEXT,
   loudness_lufs REAL, loudness_peak_lufs REAL, loudness_break_lufs REAL,
-  low_peak_db REAL, energy_10 INTEGER NOT NULL, energy INTEGER NOT NULL,
+  low_peak_db REAL, energy_10 INTEGER NOT NULL, energy_score REAL NOT NULL,
+  energy INTEGER NOT NULL,
   description TEXT,
   input_tokens INTEGER, output_tokens INTEGER);
 CREATE TABLE tags (
@@ -82,10 +87,17 @@ def latest_ids(rows: list[tuple[int, dict[str, Any]]]) -> set[int]:
     return {number for _, number in best.values()}
 
 
-def energy_level(energy_10: int) -> int:
-    """Level 1 to 5 of a note on 10. The bounds follow the notes Astra gives
-    across the library, which gather between 5 and 8."""
-    return bisect_right(ENERGY_BOUNDS, energy_10) + 1
+def energy_score(energy_10: int, loudness_peak_lufs: float) -> float:
+    """The note of Astra, raised for a track louder than the library's median
+    in its loudest section and lowered for a quieter one."""
+    shift = (loudness_peak_lufs - ENERGY_REFERENCE_LUFS) / ENERGY_DB_PER_POINT
+    return round(energy_10 + shift, 2)
+
+
+def energy_level(score: float) -> int:
+    """Level 1 to 5 of an energy score. The bounds follow the notes Astra
+    gives across the library, which gather between 5 and 8."""
+    return bisect_right(ENERGY_BOUNDS, score) + 1
 
 
 def write_database(
@@ -131,9 +143,10 @@ def write_database(
     for number, record in rows:
         measures, astra, usage = record["measures"], record["astra"], record["usage"]
         energy_10: int = astra.get("energy_10", 2 * astra.get("energy", 0))
+        score = energy_score(energy_10, measures["loudness_peak_lufs"])
         conn.execute(
             "INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
-            " ?, ?, ?, ?)",
+            " ?, ?, ?, ?, ?)",
             (
                 number,
                 record["path"],
@@ -150,7 +163,8 @@ def write_database(
                 measures.get("loudness_break_lufs"),
                 measures.get("low_peak_db"),
                 energy_10,
-                energy_level(energy_10),
+                score,
+                energy_level(score),
                 astra["description"],
                 usage["input_tokens"],
                 usage["output_tokens"],

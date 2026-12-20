@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from build_library import build_database, energy_level
+from build_library import build_database, energy_level, energy_score
 from library import Track
 from vocabulary import load_vocabulary
 
@@ -188,3 +188,11 @@ def test_existing_db_is_replaced(tmp_path: Path) -> None:
 def test_energy_level_follows_the_bounds() -> None:
     levels = [energy_level(note) for note in range(1, 11)]
     assert levels == [1, 1, 1, 2, 2, 3, 4, 5, 5, 5]
+    assert energy_level(6.49) == 3
+    assert energy_level(6.5) == 4
+
+
+def test_energy_score_moves_with_peak_loudness() -> None:
+    assert energy_score(6, -8.7) == 6.0
+    assert energy_score(6, -4.7) == 7.0
+    assert energy_score(7, -12.7) == 6.0
