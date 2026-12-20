@@ -366,8 +366,7 @@
         "aliases": [
           "epic",
           "dramatic",
-          "majestic",
-          "orchestral"
+          "majestic"
         ]
       },
       {
@@ -403,6 +402,17 @@
         "aliases": [
           "old school"
         ]
+      },
+      {
+        "name": "classical",
+        "definition": "Colour of classical music: orchestral, chamber or baroque writing and instruments.",
+        "aliases": [
+          "orchestral"
+        ]
+      },
+      {
+        "name": "bluesy",
+        "definition": "Colour of blues: blue notes, slide or gritty guitar, laid-back shuffle feel."
       }
     ],
     "dropped": [
