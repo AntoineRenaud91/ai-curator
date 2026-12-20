@@ -388,7 +388,7 @@ def analyse_track(
             measures, excerpts, length = measure_track(track)
         tempo = f"Measured tempo: {measures['bpm']} BPM."
         content: list[ResponseUserInputContentParam] = []
-        with tempfile.TemporaryDirectory(prefix="astra-tagger-") as workdir:
+        with tempfile.TemporaryDirectory(prefix="ai-curator-") as workdir:
             with step(track, "prepare audio"):
                 if full:
                     audios = [prepare_audio(track, Path(workdir))]

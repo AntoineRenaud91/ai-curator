@@ -1,7 +1,7 @@
 [project]
-name = "astra-tagger"
+name = "ai-curator"
 version = "0.1.0"
-description = "Tag a music track with OpenAI GPT-6.3 Astra for DJ curation"
+description = "AI-assisted track tagging and selection for DJ sets, with rekordbox export"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

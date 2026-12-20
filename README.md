@@ -1,10 +1,21 @@
-# astra-tagger
+# ai-curator
 
-Sends music tracks to the OpenAI GPT-6.3 Astra audio model and produces
-Rekordbox-style tag analyses for DJ curation: weighted tags (genres,
-atmosphere, movement, elements), energy 1–10 and a description. A batch script
-analyses tracks of the library into `analyses.jsonl`, and a second one rebuilds
-a queryable SQLite database from them.
+An AI assistant for curating a DJ library and selecting tracks for a set. It
+listens to the tracks of a rekordbox collection with the OpenAI GPT-6.3 Astra
+audio model, describes each one with weighted tags, and writes the result back
+to rekordbox.
+
+1. **Analyse**: `tag_library.py` sends excerpts of each track to Astra and
+   appends its answer to `analyses.jsonl`: weighted tags (genres, atmosphere,
+   movement, elements), energy 1–10 and a description, next to local measures
+   (BPM, key, loudness).
+2. **Build**: `build_library.py` maps the tags to the terms of
+   `vocabulary.json` and rebuilds `library.db`, a SQLite database to query
+   ("organic but barely ethnic, 100–110 BPM, energy 2").
+3. **Export**: `export_rekordbox.py` writes the defining tags and the energy
+   level of each track as rekordbox My Tags.
+
+rekordbox is read by the first two steps and written only by the third.
 
 ## Install
 
@@ -202,6 +213,27 @@ analysis in its category:
 
 Every term of `vocabulary.json` is inserted with status `validated`, even
 without tracks.
+
+## Export to rekordbox
+
+```bash
+uv run export_rekordbox.py [--min-intensity N] [--library DIR] [--rekordbox-db FILE]
+```
+
+Every track whose latest analysis is in `library.db` gets My Tags in five
+categories, created when missing: `Genre`, `Atmosphere`, `Movement`,
+`Elements` and `Energy`.
+
+- A My Tag is on or off, so only the tags of intensity `--min-intensity` or
+  more are written (default 4, "a trait that defines the track"). The lower
+  intensities stay in `library.db`.
+- `Energy` holds `Energy 1` to `Energy 5`, one per track.
+- The tags a track already has in these categories are replaced; its other
+  My Tags, genre field, rating and comments are left alone.
+- A tag of the four tag categories that no track uses and that is not a term
+  of `vocabulary.json` is deleted.
+- The script refuses to run while rekordbox is open, and first copies the
+  database and its journal files to `backup-<date>-before-export/` next to it.
 
 ## Tests
 
