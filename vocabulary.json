@@ -836,6 +836,9 @@
       {
         "name": "live instruments",
         "definition": "How much the track relies on played acoustic or electric instruments rather than programmed sounds."
+      },
+      {
+        "name": "choir"
       }
     ],
     "dropped": []
