@@ -3,6 +3,8 @@ name = "ai-curator"
 version = "0.1.0"
 description = "AI-assisted track tagging and selection for DJ sets, with rekordbox export"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.14"
 dependencies = [
     "essentia>=2.1b6.dev1438",

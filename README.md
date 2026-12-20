@@ -242,3 +242,7 @@ uv run pytest
 ```
 
 The tests call neither the OpenAI API nor a rekordbox database.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
