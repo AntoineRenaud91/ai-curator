@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from build_library import build_database
-from export_rekordbox import back_up, validated_tags, wanted_tags
+from export_rekordbox import back_up, validated_tags, wanted_comments, wanted_tags
 from library import Track
 from vocabulary import load_vocabulary
 
@@ -83,6 +83,14 @@ def test_wanted_tags_keep_the_intense_tags_of_analysed_tracks(tmp_path: Path) ->
         ]
     }
     assert ("Atmosphere", "Dark") in wanted_tags(conn, 2)["11"]
+
+
+def test_wanted_comments_are_the_descriptions_of_analysed_tracks(
+    tmp_path: Path,
+) -> None:
+    conn = library(tmp_path)
+    assert set(wanted_comments(conn).values()) == {"d"}
+    assert set(wanted_comments(conn)) == set(wanted_tags(conn, 4))
 
 
 def test_validated_tags_are_the_vocabulary_terms(tmp_path: Path) -> None:

@@ -1,4 +1,5 @@
-"""Write the tags of library.db into rekordbox as My Tags.
+"""Write the tags of library.db into rekordbox as My Tags, and the
+descriptions as track comments.
 
 Usage: uv run export_rekordbox.py [--min-intensity N] [--library DIR]
        [--rekordbox-db FILE]
@@ -74,6 +75,16 @@ def wanted_tags(
     return wanted
 
 
+def wanted_comments(conn: sqlite3.Connection) -> dict[str, str]:
+    """rekordbox track ID -> description of its latest analysis."""
+    return dict(
+        conn.execute(
+            "SELECT t.rekordbox_id, a.description FROM analyses a"
+            " JOIN tracks t ON t.path = a.path WHERE a.latest = 1"
+        )
+    )
+
+
 def validated_tags(conn: sqlite3.Connection) -> set[tuple[str, str]]:
     """(category, tag) of every term of the vocabulary, as rekordbox shows it."""
     return {
@@ -106,8 +117,10 @@ def write_tags(
     db: Path,
     wanted: dict[str, list[tuple[str, str]]],
     keep: set[tuple[str, str]],
+    comments: dict[str, str],
 ) -> tuple[int, int, int]:
-    """Replace the tags of the wanted tracks in the managed categories, then
+    """Replace the tags of the wanted tracks in the managed categories and
+    their comment by the one `comments` gives, then
     delete the tags of those categories that no track uses and `keep` does not
     name. Return the numbers of tracks tagged, links written and tags deleted."""
     from pyrekordbox.masterdb import (  # pyright: ignore[reportMissingTypeStubs]
@@ -181,6 +194,8 @@ def write_tags(
                     )
                 )
                 links += 1
+            if rekordbox_id in comments:
+                track.Commnt = comments[rekordbox_id]
             tracks += 1
         master.flush()
         deleted = 0
@@ -229,11 +244,12 @@ def main(argv: list[str] | None = None) -> None:
     try:
         wanted = wanted_tags(conn, args.min_intensity)
         keep = validated_tags(conn)
+        comments = wanted_comments(conn)
     finally:
         conn.close()
     backup = back_up(args.rekordbox_db)
     print(f"backup: {backup}")
-    tracks, links, deleted = write_tags(args.rekordbox_db, wanted, keep)
+    tracks, links, deleted = write_tags(args.rekordbox_db, wanted, keep, comments)
     print(f"{tracks} tracks tagged, {links} tags set, {deleted} unused tags deleted")
 
 

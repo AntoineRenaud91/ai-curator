@@ -13,7 +13,8 @@ to rekordbox.
    `vocabulary.json` and rebuilds `library.db`, a SQLite database to query
    ("organic but barely ethnic, 100–110 BPM, energy 2").
 3. **Export**: `export_rekordbox.py` writes the defining tags and the energy
-   level of each track as rekordbox My Tags.
+   level of each track as rekordbox My Tags, and its description as its
+   comment.
 
 rekordbox is read by the first two steps and written only by the third.
 
@@ -231,8 +232,10 @@ categories, created when missing: `Genre`, `Atmosphere`, `Movement`,
 - The played instruments (`guitar`, `piano`, `strings`, `plucked strings`,
   `brass`, `woodwinds`, `live instruments`) are written as the single tag
   `Live Instruments`; `library.db` keeps each of them.
+- The description of each analysed track is written as its comment, in place
+  of the comment it had.
 - The tags a track already has in these categories are replaced; its other
-  My Tags, genre field, rating and comments are left alone.
+  My Tags, genre field and rating are left alone.
 - A tag of the four tag categories that no track uses and that is not a term
   of `vocabulary.json` is deleted.
 - The script refuses to run while rekordbox is open, and first copies the
